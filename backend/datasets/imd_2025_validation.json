@@ -1,0 +1,314 @@
+{
+  "validation_year": 2025,
+  "reference_source": "IMD Gridded Daily Rainfall (0.25 deg) & Mean Temperature (1.0 deg)",
+  "evaluated_source": "Open-Meteo ERA5 Reanalysis",
+  "temperature_metrics": {
+    "n_samples": 12045,
+    "imd_variable_identified": "Daily Maximum Temperature (Tmax, mean=32.16 C)",
+    "era5_compared_variable": "temperature_2m_max",
+    "mae_c": 1.154,
+    "rmse_c": 1.481,
+    "bias_c": -0.643,
+    "pearson_r": 0.9519,
+    "spatial_note": "IMD Tmax is 1.0 deg (~111 km) vs district centroid ERA5 (~9-25 km)."
+  },
+  "rainfall_alignment_comparison": {
+    "shift_+0d": {
+      "n_samples": 12045,
+      "mae_mm": 3.918,
+      "rmse_mm": 10.21,
+      "bias_mm": 0.719,
+      "pearson_r": 0.5345,
+      "rainy_day_csi_2_5mm": 0.5399,
+      "rainy_day_pod": 0.7884,
+      "rainy_day_far": 0.3686
+    },
+    "shift_-1d": {
+      "n_samples": 12045,
+      "mae_mm": 4.76,
+      "rmse_mm": 12.069,
+      "bias_mm": 0.719,
+      "pearson_r": 0.3472,
+      "rainy_day_csi_2_5mm": 0.4706,
+      "rainy_day_pod": 0.7196,
+      "rainy_day_far": 0.4237
+    },
+    "shift_+1d": {
+      "n_samples": 12045,
+      "mae_mm": 3.78,
+      "rmse_mm": 10.029,
+      "bias_mm": 0.719,
+      "pearson_r": 0.5511,
+      "rainy_day_csi_2_5mm": 0.5796,
+      "rainy_day_pod": 0.8251,
+      "rainy_day_far": 0.3392
+    }
+  },
+  "optimal_rainfall_shift": "shift_+1d",
+  "district_summary": [
+    {
+      "district_id": "balod",
+      "imd_annual_rain_mm": 1391.6,
+      "era5_annual_rain_mm": 1503.6,
+      "rain_mae_mm": 3.11,
+      "rain_r": 0.689,
+      "tmax_mae_c": 1.19
+    },
+    {
+      "district_id": "baloda-bazar",
+      "imd_annual_rain_mm": 1186.9,
+      "era5_annual_rain_mm": 1682.9,
+      "rain_mae_mm": 3.79,
+      "rain_r": 0.568,
+      "tmax_mae_c": 1.37
+    },
+    {
+      "district_id": "balrampur",
+      "imd_annual_rain_mm": 1629.2,
+      "era5_annual_rain_mm": 1397.2,
+      "rain_mae_mm": 3.58,
+      "rain_r": 0.583,
+      "tmax_mae_c": 1.9
+    },
+    {
+      "district_id": "bastar",
+      "imd_annual_rain_mm": 2103.8,
+      "era5_annual_rain_mm": 2027.8,
+      "rain_mae_mm": 5.03,
+      "rain_r": 0.65,
+      "tmax_mae_c": 1.45
+    },
+    {
+      "district_id": "bemetara",
+      "imd_annual_rain_mm": 789.4,
+      "era5_annual_rain_mm": 1636.7,
+      "rain_mae_mm": 3.47,
+      "rain_r": 0.54,
+      "tmax_mae_c": 1.24
+    },
+    {
+      "district_id": "bijapur",
+      "imd_annual_rain_mm": 2189.1,
+      "era5_annual_rain_mm": 2051.7,
+      "rain_mae_mm": 4.53,
+      "rain_r": 0.613,
+      "tmax_mae_c": 1.23
+    },
+    {
+      "district_id": "bilaspur",
+      "imd_annual_rain_mm": 1387.9,
+      "era5_annual_rain_mm": 1697.9,
+      "rain_mae_mm": 4.06,
+      "rain_r": 0.502,
+      "tmax_mae_c": 1.22
+    },
+    {
+      "district_id": "dantewada",
+      "imd_annual_rain_mm": 1816.2,
+      "era5_annual_rain_mm": 1966.0,
+      "rain_mae_mm": 4.41,
+      "rain_r": 0.695,
+      "tmax_mae_c": 1.26
+    },
+    {
+      "district_id": "dhamtari",
+      "imd_annual_rain_mm": 1215.8,
+      "era5_annual_rain_mm": 1598.5,
+      "rain_mae_mm": 3.32,
+      "rain_r": 0.614,
+      "tmax_mae_c": 1.18
+    },
+    {
+      "district_id": "durg",
+      "imd_annual_rain_mm": 1122.9,
+      "era5_annual_rain_mm": 1450.1,
+      "rain_mae_mm": 3.57,
+      "rain_r": 0.55,
+      "tmax_mae_c": 1.28
+    },
+    {
+      "district_id": "gariaband",
+      "imd_annual_rain_mm": 1554.9,
+      "era5_annual_rain_mm": 1526.3,
+      "rain_mae_mm": 3.89,
+      "rain_r": 0.479,
+      "tmax_mae_c": 1.27
+    },
+    {
+      "district_id": "gaurela-pendra-marwahi",
+      "imd_annual_rain_mm": 1477.7,
+      "era5_annual_rain_mm": 1604.7,
+      "rain_mae_mm": 3.95,
+      "rain_r": 0.513,
+      "tmax_mae_c": 2.23
+    },
+    {
+      "district_id": "janjgir-champa",
+      "imd_annual_rain_mm": 1461.0,
+      "era5_annual_rain_mm": 1707.0,
+      "rain_mae_mm": 4.19,
+      "rain_r": 0.517,
+      "tmax_mae_c": 1.26
+    },
+    {
+      "district_id": "jashpur",
+      "imd_annual_rain_mm": 1414.8,
+      "era5_annual_rain_mm": 1671.4,
+      "rain_mae_mm": 3.09,
+      "rain_r": 0.724,
+      "tmax_mae_c": 3.09
+    },
+    {
+      "district_id": "kabirdham",
+      "imd_annual_rain_mm": 854.4,
+      "era5_annual_rain_mm": 1589.4,
+      "rain_mae_mm": 3.15,
+      "rain_r": 0.603,
+      "tmax_mae_c": 1.19
+    },
+    {
+      "district_id": "kanker",
+      "imd_annual_rain_mm": 1311.0,
+      "era5_annual_rain_mm": 1876.4,
+      "rain_mae_mm": 3.95,
+      "rain_r": 0.515,
+      "tmax_mae_c": 1.17
+    },
+    {
+      "district_id": "khairagarh-chhuikhadan-gandai",
+      "imd_annual_rain_mm": 984.4,
+      "era5_annual_rain_mm": 1489.8,
+      "rain_mae_mm": 3.26,
+      "rain_r": 0.546,
+      "tmax_mae_c": 1.22
+    },
+    {
+      "district_id": "kondagaon",
+      "imd_annual_rain_mm": 1355.9,
+      "era5_annual_rain_mm": 1757.6,
+      "rain_mae_mm": 4.1,
+      "rain_r": 0.466,
+      "tmax_mae_c": 1.95
+    },
+    {
+      "district_id": "korba",
+      "imd_annual_rain_mm": 1275.3,
+      "era5_annual_rain_mm": 1782.6,
+      "rain_mae_mm": 3.5,
+      "rain_r": 0.627,
+      "tmax_mae_c": 1.21
+    },
+    {
+      "district_id": "korea",
+      "imd_annual_rain_mm": 1483.6,
+      "era5_annual_rain_mm": 1362.0,
+      "rain_mae_mm": 3.4,
+      "rain_r": 0.482,
+      "tmax_mae_c": 1.9
+    },
+    {
+      "district_id": "mahasamund",
+      "imd_annual_rain_mm": 1254.5,
+      "era5_annual_rain_mm": 1540.0,
+      "rain_mae_mm": 3.4,
+      "rain_r": 0.483,
+      "tmax_mae_c": 1.29
+    },
+    {
+      "district_id": "manendragarh-chirmiri-bharatpur",
+      "imd_annual_rain_mm": 1318.9,
+      "era5_annual_rain_mm": 1367.0,
+      "rain_mae_mm": 3.13,
+      "rain_r": 0.454,
+      "tmax_mae_c": 2.15
+    },
+    {
+      "district_id": "mohla-manpur-ambagarh-chowki",
+      "imd_annual_rain_mm": 1687.1,
+      "era5_annual_rain_mm": 1816.3,
+      "rain_mae_mm": 3.83,
+      "rain_r": 0.613,
+      "tmax_mae_c": 1.27
+    },
+    {
+      "district_id": "mungeli",
+      "imd_annual_rain_mm": 1233.0,
+      "era5_annual_rain_mm": 1548.0,
+      "rain_mae_mm": 3.65,
+      "rain_r": 0.527,
+      "tmax_mae_c": 1.24
+    },
+    {
+      "district_id": "narayanpur",
+      "imd_annual_rain_mm": 1573.5,
+      "era5_annual_rain_mm": 1910.6,
+      "rain_mae_mm": 4.34,
+      "rain_r": 0.584,
+      "tmax_mae_c": 1.56
+    },
+    {
+      "district_id": "raigarh",
+      "imd_annual_rain_mm": 1531.3,
+      "era5_annual_rain_mm": 1996.4,
+      "rain_mae_mm": 4.68,
+      "rain_r": 0.354,
+      "tmax_mae_c": 1.19
+    },
+    {
+      "district_id": "raipur",
+      "imd_annual_rain_mm": 1206.4,
+      "era5_annual_rain_mm": 1531.6,
+      "rain_mae_mm": 3.94,
+      "rain_r": 0.506,
+      "tmax_mae_c": 1.33
+    },
+    {
+      "district_id": "rajnandgaon",
+      "imd_annual_rain_mm": 1332.0,
+      "era5_annual_rain_mm": 1502.6,
+      "rain_mae_mm": 3.59,
+      "rain_r": 0.583,
+      "tmax_mae_c": 1.2
+    },
+    {
+      "district_id": "sakti",
+      "imd_annual_rain_mm": 1465.9,
+      "era5_annual_rain_mm": 1807.5,
+      "rain_mae_mm": 3.98,
+      "rain_r": 0.561,
+      "tmax_mae_c": 1.2
+    },
+    {
+      "district_id": "sarangarh-bilaigarh",
+      "imd_annual_rain_mm": 1485.0,
+      "era5_annual_rain_mm": 1767.8,
+      "rain_mae_mm": 4.45,
+      "rain_r": 0.432,
+      "tmax_mae_c": 1.27
+    },
+    {
+      "district_id": "sukma",
+      "imd_annual_rain_mm": 1901.8,
+      "era5_annual_rain_mm": 1803.3,
+      "rain_mae_mm": 4.36,
+      "rain_r": 0.668,
+      "tmax_mae_c": 1.63
+    },
+    {
+      "district_id": "surajpur",
+      "imd_annual_rain_mm": 1403.5,
+      "era5_annual_rain_mm": 1413.6,
+      "rain_mae_mm": 3.09,
+      "rain_r": 0.564,
+      "tmax_mae_c": 1.98
+    },
+    {
+      "district_id": "surguja",
+      "imd_annual_rain_mm": 1028.8,
+      "era5_annual_rain_mm": 1706.9,
+      "rain_mae_mm": 2.96,
+      "rain_r": 0.675,
+      "tmax_mae_c": 2.17
+    }
+  ]
+}

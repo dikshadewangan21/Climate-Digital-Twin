@@ -8,11 +8,13 @@ from api.climate import router as climate_router
 from api.simulate import router as simulate_router
 from api.ai_predict import router as ai_predict_router
 from api.compat import router as compat_router, predict_router  # frontend compatibility layer
+from api.research import router as research_router
+from api.forecast import router as forecast_v2_router
 
 app = FastAPI(
     title="ClimateTwin AI",
     description="AI-powered digital twin and district-level weather/climate explorer for Chhattisgarh.",
-    version="2.0.0",
+    version="2.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -48,6 +50,10 @@ app.include_router(ai_predict_router)
 app.include_router(compat_router)
 app.include_router(predict_router)  # /predict and /predict/7days at root
 
+# Research-grade ST-GNN+LSTM, CQR Uncertainty, EnKF Digital Twin, Risk, XAI & Simulation routes
+app.include_router(forecast_v2_router)
+app.include_router(research_router)
+
 
 @app.get("/")
 def home():
@@ -55,12 +61,15 @@ def home():
         "project": "ClimateTwin AI",
         "status": "Running",
         "pilot_region": "Chhattisgarh",
-        "version": "2.0.0",
-        "data_policy": "Live weather from Open-Meteo; historical climate from ERA5-Land/ERA5.",
+        "version": "2.1.0",
+        "data_policy": "Live weather from Open-Meteo; historical reanalysis from ERA5/ERA5-Land & NASA POWER; independent validation from IMD 2025.",
         "frontend_endpoints": [
-            "/api/districts", "/api/forecast", "/api/alerts",
-            "/api/scenario", "/api/compare", "/api/report",
-            "/api/model-metrics", "/api/pilot-info",
+            "/api/districts", "/api/forecast", "/api/forecast/research",
+            "/api/alerts", "/api/scenario", "/api/simulation/advanced",
+            "/api/compare", "/api/report", "/api/model-metrics", "/api/pilot-info",
+            "/api/digital-twin/state", "/api/digital-twin/assimilate",
+            "/api/risk/extreme-events", "/api/research/benchmarks",
+            "/api/research/uncertainty", "/api/research/explainability",
             "/predict", "/predict/7days", "/health",
         ],
     }

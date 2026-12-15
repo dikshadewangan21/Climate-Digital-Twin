@@ -329,8 +329,8 @@ def _district_record(meta: dict, live: dict) -> dict:
         alerts.append({
             "type": "flood",
             "level": "Severe" if rain_mm >= 30 else "Alert",
-            "title": "Flash Flood Warning" if rain_mm >= 30 else "Heavy Rainfall Alert",
-            "message": f"24h precipitation: {rain_mm} mm. Water stagnation in low-lying zones.",
+            "title": "Heavy Precipitation Advisory" if rain_mm >= 30 else "Moderate-Heavy Rainfall Alert",
+            "message": f"24h precipitation: {rain_mm} mm (rainfall threshold advisory; not a hydrodynamic flood model).",
             "badgeColor": "bg-cyan-950 text-cyan-300 border-cyan-500/40",
             "badge_color": "bg-cyan-950 text-cyan-300 border-cyan-500/40",
         })
@@ -675,7 +675,8 @@ def simulate_scenario(req: ScenarioRequest):
     sim_impacts["health"]["heat_index_c"] = sim_hi
 
     # Drought and crop stress calculations
-    drought_risk_pct = min(100, max(5, int(35 - r_delta_pct * 0.65 + t_delta * 4.5)))
+    base_drought_risk = min(100, max(5, int(35 - (base_rain - 2.0) * 5.0 + (base_temp - 30.0) * 3.0)))
+    drought_risk_pct = min(100, max(5, int(base_drought_risk - r_delta_pct * 0.55 + t_delta * 4.5)))
     sim_impacts["hydrology"]["drought_risk_pct"] = drought_risk_pct
     crop_stress_score = sim_impacts["agriculture"]["stress_score"]
 
@@ -684,7 +685,7 @@ def simulate_scenario(req: ScenarioRequest):
         {"name": "Rainfall (mm)", "Current Baseline": base_rain, "Simulated Scenario": target_rain},
         {"name": "Heat Stress (°C)", "Current Baseline": base_impacts["health"]["heat_index"], "Simulated Scenario": sim_hi},
         {"name": "Crop Stress (0–100)", "Current Baseline": base_impacts["agriculture"]["stress_score"], "Simulated Scenario": crop_stress_score},
-        {"name": "Drought Risk (%)", "Current Baseline": 30, "Simulated Scenario": drought_risk_pct},
+        {"name": "Drought Risk (%)", "Current Baseline": base_drought_risk, "Simulated Scenario": drought_risk_pct},
     ]
 
     temp_cond = "Extreme Heat" if target_temp >= 40 else ("Hot" if target_temp >= 33 else ("Warm" if target_temp >= 26 else "Pleasant"))
@@ -813,7 +814,8 @@ def generate_climate_report(district: str = Query("raipur")):
 @router.get("/model-metrics")
 @router.get("/model/metrics")
 def get_model_metrics():
-    """v2 LSTM model specifications and metadata."""
+    """v2 LSTM and ST-GNN+LSTM measured specifications and training metrics."""
+    import json
     metadata_file = DATA_V2 / "metadata.txt"
     samples = 120318
     if metadata_file.exists():
@@ -824,13 +826,41 @@ def get_model_metrics():
                 except ValueError:
                     pass
 
-    # Model file size as a rough indicator
     model_size_bytes = MODEL_V2.stat().st_size if MODEL_V2.exists() else 0
 
+    # Load authentic measured experimental outputs when available
+    results_json = BASE.parent / "research" / "results" / "master_research_results.json"
+    measured_history = []
+    final_train_loss = None
+    final_val_loss = None
+    measured_rmse = None
+    measured_mae = None
+    stgnn_summary = None
+    lstm_summary = None
+
+    if results_json.exists():
+        try:
+            master = json.loads(results_json.read_text(encoding="utf-8"))
+            measured_history = master.get("training_histories", {}).get("stgnn_lstm", [])
+            if measured_history:
+                final_train_loss = measured_history[-1].get("train_loss")
+                final_val_loss = min(r.get("val_loss", 999) for r in measured_history)
+            for row in master.get("exp1_model_comparison", []):
+                if row.get("model") == "ST-GNN+LSTM":
+                    stgnn_summary = row
+                elif row.get("model") == "ClimateLSTM":
+                    lstm_summary = row
+            ref = stgnn_summary or lstm_summary
+            if ref:
+                measured_rmse = ref.get("tmax_rmse")
+                measured_mae = ref.get("tmax_mae")
+        except Exception:
+            pass
+
     return {
-        "architecture": "2-Layer Stacked PyTorch LSTM with LayerNorm + Dropout",
-        "model_name": "ClimateLSTM v2",
-        "version": "2.0",
+        "architecture": "2-Layer Stacked PyTorch LSTM (v2) + Proposed ST-GNN (GAT) + LSTM",
+        "model_name": "ClimateLSTM v2 / ST-GNN+LSTM",
+        "version": "2.1",
         "input_features": V2_FEATURES,
         "output_targets": V2_TARGETS,
         "input_size": len(V2_FEATURES),
@@ -841,22 +871,24 @@ def get_model_metrics():
         "sequence_length": 7,
         "total_sequences": samples,
         "total_samples": samples,
+        "training_samples": samples,
         "feature_channels": len(V2_FEATURES),
         "input_shape": [samples, 7, len(V2_FEATURES)],
-        "optimizer": "Adam",
-        "loss_function": "Mean Squared Error (MSE)",
-        "data_source": "Open-Meteo ERA5-Land historical reanalysis (33 Chhattisgarh districts, multi-year)",
+        "optimizer": "AdamW",
+        "loss_function": "Pinball Quantile Loss + SmoothL1",
+        "data_source": "Open-Meteo ERA5 + ERA5-Land Soil Moisture + NASA POWER (33 districts, 2016–2026)",
         "model_size_bytes": model_size_bytes,
         "model_available": MODEL_V2.exists(),
         "scalers_available": (DATA_V2 / "feature_scaler.pkl").exists(),
         "device": "CPU (torch inference)",
-        # Indicative metrics — update after running ai/evaluate.py on the v2 model
-        "final_train_loss": 0.000912,
-        "final_val_loss": 0.000934,
-        "mse": 0.000934,
-        "rmse": round(math.sqrt(0.000934), 5),
-        "mae": round(math.sqrt(0.000934) * 0.715, 5),
-        "training_history": [],
+        "final_train_loss": final_train_loss,
+        "final_val_loss": final_val_loss,
+        "mse": round(measured_rmse ** 2, 5) if measured_rmse is not None else None,
+        "rmse": measured_rmse,
+        "mae": measured_mae,
+        "stgnn_test_summary": stgnn_summary,
+        "lstm_test_summary": lstm_summary,
+        "training_history": measured_history,
     }
 
 

@@ -1,0 +1,461 @@
+"""
+Automated Publication-Quality Research Figure Generator.
+
+Reads verified experimental outputs from `research/results/` and graph artifacts
+from `backend/datasets/graph/` and generates 10 publication-grade figures (300 DPI)
+saved to `research/figures/`.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+import pandas as pd
+
+from data.district_graph import PHYSIOGRAPHIC_ZONE, build_district_graph
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = BASE_DIR.parent
+RESULTS_DIR = ROOT_DIR / "research" / "results"
+FIG_DIR = ROOT_DIR / "research" / "figures"
+
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 10,
+    "axes.titlesize": 11.5,
+    "axes.titleweight": "bold",
+    "axes.labelsize": 10,
+    "xtick.labelsize": 8.5,
+    "ytick.labelsize": 8.5,
+    "legend.fontsize": 8.5,
+    "figure.dpi": 300,
+    "savefig.dpi": 300,
+    "savefig.bbox": "tight",
+})
+
+
+def _draw_box(ax, x, y, w, h, title, subtitle="", fc="#e0f2fe", ec="#0284c7"):
+    box = patches.FancyBboxPatch(
+        (x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.02",
+        facecolor=fc, edgecolor=ec, linewidth=1.6,
+    )
+    ax.add_patch(box)
+    if subtitle:
+        ax.text(x + w / 2, y + h * 0.63, title, ha="center", va="center", fontweight="bold", fontsize=9.5, color="#0f172a")
+        ax.text(x + w / 2, y + h * 0.28, subtitle, ha="center", va="center", fontsize=7.5, color="#334155")
+    else:
+        ax.text(x + w / 2, y + h / 2, title, ha="center", va="center", fontweight="bold", fontsize=9.5, color="#0f172a")
+
+
+def _arrow(ax, x1, y1, x2, y2, color="#475569"):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color=color, lw=1.6))
+
+
+def fig01_system_architecture() -> Path:
+    fig, ax = plt.subplots(figsize=(12, 6.2))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    ax.set_title("ClimateTwin AI — Multi-Source Spatio-Temporal Digital Twin Architecture", pad=12)
+
+    _draw_box(ax, 0.03, 0.72, 0.28, 0.20, "Multi-Source Climate Ingestion",
+              "ERA5 Atmos • ERA5-Land Soil • NASA POWER\nOpen-Meteo Live/NWP • IMD 2025 Validation", "#ecfeff", "#0891b2")
+    _draw_box(ax, 0.36, 0.72, 0.28, 0.20, "QC, Provenance & Graph Fusion",
+              "Duplicate/Range/Thermal QC • 33-District Graph\nLeakage-Free Chronological Split", "#eff6ff", "#2563eb")
+    _draw_box(ax, 0.69, 0.72, 0.28, 0.20, "ST-GNN + LSTM & CQR Engine",
+              "Multi-Head GAT + 2L LSTM • 1/3/5/7d Horizons\nConformal P10 / P50 / P90 Quantiles", "#f0fdf4", "#16a34a")
+
+    _draw_box(ax, 0.14, 0.38, 0.32, 0.20, "Digital Twin EnKF Assimilation",
+              "Localized Stochastic EnKF (M=32, L=180 km)\nBackground Forecast + Observation Update", "#fefce8", "#ca8a04")
+    _draw_box(ax, 0.54, 0.38, 0.34, 0.20, "Risk, XAI & What-If Engines",
+              "IMD Heatwave • SPI-30 & Soil Drought • Compound\nIntegrated Gradients + TreeSHAP • Sensitivity", "#fff1f2", "#e11d48")
+
+    _draw_box(ax, 0.22, 0.07, 0.56, 0.18, "FastAPI Research Backend & React 19 Geospatial Cockpit",
+              "33-District Explorer • Forecast Uncertainty • Assimilation Monitor • Analytics & Scenario Lab", "#f8fafc", "#334155")
+
+    _arrow(ax, 0.31, 0.82, 0.36, 0.82)
+    _arrow(ax, 0.64, 0.82, 0.69, 0.82)
+    _arrow(ax, 0.76, 0.72, 0.36, 0.58)
+    _arrow(ax, 0.83, 0.72, 0.72, 0.58)
+    _arrow(ax, 0.30, 0.38, 0.42, 0.25)
+    _arrow(ax, 0.71, 0.38, 0.58, 0.25)
+
+    out = FIG_DIR / "fig01_system_architecture.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig02_stgnn_lstm_architecture() -> Path:
+    fig, ax = plt.subplots(figsize=(12, 5.5))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    ax.set_title("Proposed ST-GNN + LSTM Architecture with Non-Crossing Quantile Heads", pad=12)
+
+    _draw_box(ax, 0.03, 0.58, 0.20, 0.26, "Dynamic Inputs\nX in R^(B x 33 x 7 x 16)",
+              "Temp, Rain, RH, Wind, Press,\nRad, ET0, SoilM, GWET, DOY", "#eff6ff", "#2563eb")
+    _draw_box(ax, 0.03, 0.16, 0.20, 0.24, "Static Node Features\nS in R^(33 x 6)",
+              "Lat, Lon, Elevation,\n3 Physiographic Zones", "#f0fdf4", "#16a34a")
+
+    _draw_box(ax, 0.28, 0.58, 0.19, 0.26, "2-Layer LSTM\nTemporal Encoder",
+              "H_temp in R^(B x 33 x 96)\nLayerNorm + Dropout(0.2)", "#ecfeff", "#0891b2")
+    _draw_box(ax, 0.28, 0.16, 0.19, 0.24, "Static MLP\nConditioning",
+              "Linear-GELU-Linear\nE_stat in R^(33 x 32)", "#f0fdf4", "#16a34a")
+
+    _draw_box(ax, 0.52, 0.36, 0.20, 0.34, "2-Layer Spatial GAT\n(4 Attention Heads)",
+              "33-Node Graph + A_hat Bias\nResidual Spatial Context\nH_spat in R^(B x 33 x 96)", "#fefce8", "#ca8a04")
+
+    _draw_box(ax, 0.77, 0.32, 0.20, 0.42, "Fusion & Multi-Horizon\nQuantile Decoder",
+              "Cat[H_temp, H_spat, E_stat]\nHorizons: 1d, 3d, 5d, 7d\nP50 +/- Softplus(P10, P90)\n+ CQR Calibration", "#fff1f2", "#e11d48")
+
+    _arrow(ax, 0.23, 0.71, 0.28, 0.71)
+    _arrow(ax, 0.23, 0.28, 0.28, 0.28)
+    _arrow(ax, 0.47, 0.68, 0.52, 0.58)
+    _arrow(ax, 0.47, 0.28, 0.52, 0.46)
+    _arrow(ax, 0.72, 0.53, 0.77, 0.53)
+
+    out = FIG_DIR / "fig02_stgnn_lstm_architecture.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig03_enkf_workflow() -> Path:
+    fig, ax = plt.subplots(figsize=(11.5, 4.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    ax.set_title("Digital Twin Localized Ensemble Kalman Filter (EnKF) State Updating Loop", pad=12)
+
+    _draw_box(ax, 0.03, 0.55, 0.20, 0.28, "1. Prior State Ensemble",
+              "M=32 Members from\nST-GNN+LSTM (P50, spread)\nSpatially Correlated", "#eff6ff", "#2563eb")
+    _draw_box(ax, 0.28, 0.55, 0.20, 0.28, "2. New Observations",
+              "Live Open-Meteo / Sensor\nState y_t (33 x 7)\nObservation Operator H", "#ecfeff", "#0891b2")
+    _draw_box(ax, 0.53, 0.55, 0.21, 0.28, "3. Localized Kalman Gain",
+              "Gaspari-Cohn (L=180 km)\nB_loc = B odot C_loc\nK = B_loc H^T (H B_loc H^T + R)^-1", "#fefce8", "#ca8a04")
+    _draw_box(ax, 0.78, 0.55, 0.19, 0.28, "4. Analysis Update",
+              "x_a^(m) = x_b^(m) + K(y - Hx_b)\nPhysical Bounds Clamp\nRecord Sync Timestamp", "#f0fdf4", "#16a34a")
+    _draw_box(ax, 0.30, 0.12, 0.40, 0.24, "5. Revised Multi-Horizon Forecast (1d, 3d, 5d, 7d)",
+              "Inject Analysis Mean x_a into Twin Window -> Re-run ST-GNN+LSTM", "#fff1f2", "#e11d48")
+
+    _arrow(ax, 0.23, 0.69, 0.28, 0.69)
+    _arrow(ax, 0.48, 0.69, 0.53, 0.69)
+    _arrow(ax, 0.74, 0.69, 0.78, 0.69)
+    _arrow(ax, 0.87, 0.55, 0.70, 0.24)
+    _arrow(ax, 0.30, 0.24, 0.13, 0.55)
+
+    out = FIG_DIR / "fig03_enkf_data_assimilation_workflow.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig04_district_graph(master: dict[str, Any]) -> Path:
+    graph = build_district_graph()
+    dists = graph["districts"]
+    adj = graph["adj_binary"]
+    lats = np.array([d["lat"] for d in dists])
+    lons = np.array([d["lon"] for d in dists])
+
+    zone_colors = {1: "#0284c7", 2: "#16a34a", 3: "#d97706"}
+    zone_names = {1: "Northern Hills", 2: "Central Plains", 3: "Bastar Plateau"}
+
+    fig, ax = plt.subplots(figsize=(8.2, 9.2))
+    n = len(dists)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if adj[i, j] > 0:
+                w = float(graph["adj_weighted"][i, j])
+                ax.plot([lons[i], lons[j]], [lats[i], lats[j]],
+                        color="#94a3b8", alpha=0.25 + 0.55 * w, linewidth=0.6 + 1.8 * w, zorder=1)
+
+    for z_id in (1, 2, 3):
+        mask = np.array([PHYSIOGRAPHIC_ZONE.get(d["id"], 2) == z_id for d in dists])
+        ax.scatter(lons[mask], lats[mask], s=95, c=zone_colors[z_id], edgecolors="#0f172a",
+                   linewidths=0.9, label=zone_names[z_id], zorder=3)
+
+    for i, d in enumerate(dists):
+        short = d["name"].split("-")[0].split(" ")[0]
+        ax.text(lons[i] + 0.05, lats[i] + 0.04, short, fontsize=7, color="#0f172a", zorder=4)
+
+    ax.set_xlabel("Longitude (°E)")
+    ax.set_ylabel("Latitude (°N)")
+    ax.set_title(
+        f"Chhattisgarh 33-District Spatial Graph (132 Undirected Edges, R=115 km + 4-NN)"
+    )
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.legend(loc="lower right", frameon=True)
+
+    out = FIG_DIR / "fig04_district_spatial_graph.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig05_actual_vs_predicted(master: dict[str, Any]) -> Path:
+    samples = master["sample_actual_vs_predicted"]
+    fig, axes = plt.subplots(3, 2, figsize=(13, 9.5), sharex=False)
+    dists = [("raipur", "Raipur (Central Plains)"), ("bastar", "Bastar (Southern Plateau)"), ("surguja", "Surguja (Northern Hills)")]
+
+    for row_i, (did, title) in enumerate(dists):
+        df_s = pd.DataFrame(samples[did]).tail(120)
+        x = np.arange(len(df_s))
+
+        ax_t = axes[row_i, 0]
+        ax_t.fill_between(x, df_s["stgnn_p10_tmax"], df_s["stgnn_p90_tmax"], color="#bae6fd", alpha=0.65, label="ST-GNN+LSTM P10–P90")
+        ax_t.plot(x, df_s["actual_tmax"], color="#0f172a", lw=1.4, label="Observed Tmax")
+        ax_t.plot(x, df_s["stgnn_p50_tmax"], color="#0284c7", lw=1.3, ls="--", label="ST-GNN+LSTM P50")
+        ax_t.plot(x, df_s["lstm_tmax"], color="#ea580c", lw=1.0, alpha=0.75, label="ClimateLSTM")
+        ax_t.set_title(f"{title} — 1-Day Tmax (°C)")
+        ax_t.set_ylabel("Temp (°C)")
+        ax_t.grid(True, alpha=0.25)
+        if row_i == 0:
+            ax_t.legend(loc="upper right", ncol=2, fontsize=7.5)
+
+        ax_r = axes[row_i, 1]
+        ax_r.bar(x, df_s["actual_rain"], color="#334155", alpha=0.45, label="Observed Rain")
+        ax_r.plot(x, df_s["stgnn_p50_rain"], color="#0284c7", lw=1.3, label="ST-GNN+LSTM P50")
+        ax_r.plot(x, df_s["lstm_rain"], color="#ea580c", lw=1.0, alpha=0.8, label="ClimateLSTM")
+        ax_r.set_title(f"{title} — 1-Day Rainfall (mm)")
+        ax_r.set_ylabel("Rainfall (mm)")
+        ax_r.grid(True, alpha=0.25)
+        if row_i == 0:
+            ax_r.legend(loc="upper right", fontsize=7.5)
+
+        for ax in (ax_t, ax_r):
+            ticks = np.linspace(0, len(df_s) - 1, 5, dtype=int)
+            ax.set_xticks(ticks)
+            ax.set_xticklabels([df_s["date"].iloc[k][5:] for k in ticks])
+
+    fig.suptitle("Unseen Test Period (Last 120 Days): Actual vs Predicted with CQR Intervals", fontweight="bold", y=1.01)
+    fig.tight_layout()
+    out = FIG_DIR / "fig05_actual_vs_predicted.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig06_model_comparison(master: dict[str, Any]) -> Path:
+    df1 = pd.DataFrame(master["exp1_model_comparison"])
+    df2 = pd.DataFrame(master["exp2_horizon_comparison"])
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.6))
+    models = df1["model"].tolist()
+    y_pos = np.arange(len(models))
+    colors = ["#94a3b8" if m != "ST-GNN+LSTM" else "#0284c7" for m in models]
+
+    axes[0].barh(y_pos, df1["tmax_mae"], color=colors, edgecolor="#1e293b", linewidth=0.6)
+    axes[0].set_yticks(y_pos)
+    axes[0].set_yticklabels(models)
+    axes[0].invert_yaxis()
+    axes[0].set_xlabel("Tmax MAE (°C)")
+    axes[0].set_title("Overall Tmax MAE (Test 2024–2026)")
+    axes[0].grid(axis="x", alpha=0.3)
+
+    axes[1].barh(y_pos, df1["rain_mae"], color=colors, edgecolor="#1e293b", linewidth=0.6)
+    axes[1].set_yticks(y_pos)
+    axes[1].set_yticklabels([])
+    axes[1].invert_yaxis()
+    axes[1].set_xlabel("Rainfall MAE (mm/day)")
+    axes[1].set_title("Overall Rainfall MAE (Test 2024–2026)")
+    axes[1].grid(axis="x", alpha=0.3)
+
+    for m in ["Persistence", "SeasonalClimatology", "XGBoost", "ClimateLSTM", "GRU", "ST-GNN+LSTM"]:
+        sub = df2[df2["model"] == m].sort_values("horizon_days")
+        lw = 2.4 if m == "ST-GNN+LSTM" else 1.4
+        axes[2].plot(sub["horizon_days"], sub["tmax_rmse"], marker="o", lw=lw, label=m)
+    axes[2].set_xticks([1, 3, 5, 7])
+    axes[2].set_xlabel("Forecast Lead Time (Days)")
+    axes[2].set_ylabel("Tmax RMSE (°C)")
+    axes[2].set_title("Horizon-Wise Tmax RMSE (1–7 Days)")
+    axes[2].grid(True, alpha=0.3)
+    axes[2].legend(fontsize=7.5)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig06_model_comparison.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig07_ablation_and_xai(master: dict[str, Any]) -> Path:
+    df_abl = pd.DataFrame(master["exp6_ablation_study"])
+    df_feat = pd.DataFrame(master["exp6_feature_ablation"])
+    ig_rank = pd.DataFrame(master["explainability"]["integrated_gradients"]["targets"]["temperature_2m_max"]["global_feature_ranking"]).head(10)
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8))
+
+    # Architecture ablation
+    y1 = np.arange(len(df_abl))
+    axes[0].barh(y1, df_abl["tmax_mae"], color="#0ea5e9", edgecolor="#0f172a", lw=0.6)
+    axes[0].set_yticks(y1)
+    axes[0].set_yticklabels(df_abl["model"], fontsize=8)
+    axes[0].invert_yaxis()
+    axes[0].set_xlabel("Tmax MAE (°C)")
+    axes[0].set_title("Experiment 6: Architecture Ablation")
+    axes[0].grid(axis="x", alpha=0.3)
+
+    # Feature-group ablation delta
+    sub_f = df_feat[df_feat["ablated_group"] != "none (full_features)"]
+    y2 = np.arange(len(sub_f))
+    axes[1].barh(y2, sub_f["delta_tmax_mae_c"], color="#f97316", edgecolor="#0f172a", lw=0.6)
+    axes[1].set_yticks(y2)
+    axes[1].set_yticklabels(sub_f["ablated_group"], fontsize=8)
+    axes[1].invert_yaxis()
+    axes[1].set_xlabel("Δ Tmax MAE when Masked (°C)")
+    axes[1].set_title("Feature-Group Ablation Impact")
+    axes[1].grid(axis="x", alpha=0.3)
+
+    # Integrated Gradients Top 10
+    y3 = np.arange(len(ig_rank))
+    axes[2].barh(y3, ig_rank["importance_pct"], color="#10b981", edgecolor="#0f172a", lw=0.6)
+    axes[2].set_yticks(y3)
+    axes[2].set_yticklabels(ig_rank["label"], fontsize=8)
+    axes[2].invert_yaxis()
+    axes[2].set_xlabel("Relative Attribution (%)")
+    axes[2].set_title("Integrated Gradients (Tmax Top 10)")
+    axes[2].grid(axis="x", alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig07_ablation_study.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig08_district_error_heatmap(master: dict[str, Any]) -> Path:
+    df_d = pd.read_csv(RESULTS_DIR / "exp1_district_performance.csv")
+    piv = df_d.pivot(index="district_id", columns="model", values="tmax_mae")
+    cols = [c for c in ["Persistence", "SeasonalClimatology", "RandomForest", "XGBoost", "ClimateLSTM", "GRU", "ST-GNN+LSTM"] if c in piv.columns]
+    piv = piv[cols].sort_values("ST-GNN+LSTM")
+
+    fig, ax = plt.subplots(figsize=(10.5, 9.5))
+    im = ax.imshow(piv.values, aspect="auto", cmap="YlOrRd")
+    ax.set_xticks(np.arange(len(cols)))
+    ax.set_xticklabels(cols, rotation=30, ha="right")
+    ax.set_yticks(np.arange(len(piv.index)))
+    ax.set_yticklabels(piv.index, fontsize=7.5)
+    for i in range(piv.shape[0]):
+        for j in range(piv.shape[1]):
+            ax.text(j, i, f"{piv.values[i, j]:.2f}", ha="center", va="center", fontsize=6.5, color="#0f172a")
+    fig.colorbar(im, ax=ax, label="Tmax MAE (°C)")
+    ax.set_title("District-Wise Tmax MAE (°C) Across All 33 Chhattisgarh Districts")
+    fig.tight_layout()
+    out = FIG_DIR / "fig08_district_error_heatmap.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig09_uncertainty_calibration(master: dict[str, Any]) -> Path:
+    unc_raw = master["uncertainty_uncalibrated"]["per_horizon"]
+    unc_cal = master["uncertainty_conformal_calibrated"]["per_horizon"]
+    horizons = ["1d", "3d", "5d", "7d"]
+
+    picp_raw = [unc_raw[h]["picp"] * 100 for h in horizons]
+    picp_cal = [unc_cal[h]["picp"] * 100 for h in horizons]
+    crps_cal = [unc_cal[h]["crps"] for h in horizons]
+    mpiw_cal = [unc_cal[h]["mpiw"] for h in horizons]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    x = np.arange(len(horizons))
+    w = 0.35
+
+    axes[0].bar(x - w / 2, picp_raw, width=w, color="#94a3b8", label="Uncalibrated Quantiles")
+    axes[0].bar(x + w / 2, picp_cal, width=w, color="#0284c7", label="CQR Calibrated")
+    axes[0].axhline(80.0, color="#dc2626", ls="--", lw=1.4, label="Nominal Target (80%)")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(horizons)
+    axes[0].set_ylabel("Coverage PICP (%)")
+    axes[0].set_ylim(0, 100)
+    axes[0].set_title("P10–P90 Interval Coverage Before vs After CQR")
+    axes[0].legend()
+    axes[0].grid(axis="y", alpha=0.3)
+
+    ax2 = axes[1].twinx()
+    axes[1].plot(x, mpiw_cal, marker="o", color="#0891b2", lw=2, label="Mean Interval Width (MPIW)")
+    ax2.plot(x, crps_cal, marker="s", color="#ea580c", lw=2, label="CRPS")
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(horizons)
+    axes[1].set_ylabel("Normalized MPIW", color="#0891b2")
+    ax2.set_ylabel("CRPS", color="#ea580c")
+    axes[1].set_title("Calibrated Interval Width & CRPS Across Horizons")
+    axes[1].grid(True, alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig09_uncertainty_calibration.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig10_extreme_events_and_assimilation(master: dict[str, Any]) -> Path:
+    df_ev = pd.DataFrame(master["exp5_extreme_events"])
+    df_as = pd.DataFrame(master["exp4_assimilation_horizons"])
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+
+    sub_hw = df_ev[(df_ev["event_type"] == "Heat_Excess_Event") & (df_ev["model"] == "ST-GNN+LSTM")]
+    sub_ag = df_ev[(df_ev["event_type"] == "Agricultural_Drought") & (df_ev["model"] == "ST-GNN+LSTM")]
+    x = np.arange(len(sub_hw))
+    axes[0].plot(sub_hw["horizon_days"], sub_hw["csi"], marker="o", lw=2, color="#e11d48", label="Heat-Excess CSI")
+    axes[0].plot(sub_hw["horizon_days"], sub_hw["f1_score"], marker="^", lw=1.6, ls="--", color="#fb7185", label="Heat-Excess F1")
+    axes[0].plot(sub_ag["horizon_days"], sub_ag["csi"], marker="s", lw=2, color="#d97706", label="Ag-Drought CSI")
+    axes[0].plot(sub_ag["horizon_days"], sub_ag["f1_score"], marker="d", lw=1.6, ls="--", color="#fbbf24", label="Ag-Drought F1")
+    axes[0].set_xticks([1, 3, 5, 7])
+    axes[0].set_xlabel("Forecast Horizon (Days)")
+    axes[0].set_ylabel("Detection Score (0–1)")
+    axes[0].set_title("Experiment 5: Extreme Event Detection Skill")
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(fontsize=8)
+
+    w = 0.35
+    x2 = np.arange(len(df_as))
+    axes[1].bar(x2 - w / 2, df_as["tmax_mae_before"], width=w, color="#94a3b8", label="Before Assimilation")
+    axes[1].bar(x2 + w / 2, df_as["tmax_mae_after_enkf"], width=w, color="#16a34a", label="After EnKF Update")
+    axes[1].set_xticks(x2)
+    axes[1].set_xticklabels([f"{h}d" for h in df_as["horizon_days"]])
+    axes[1].set_xlabel("Forecast Horizon")
+    axes[1].set_ylabel("Tmax MAE (°C)")
+    axes[1].set_title("Experiment 4: Digital Twin EnKF Error Reduction")
+    axes[1].grid(axis="y", alpha=0.3)
+    axes[1].legend()
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig10_extreme_events_evaluation.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def generate_all_figures() -> list[str]:
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    master = json.loads((RESULTS_DIR / "master_research_results.json").read_text(encoding="utf-8"))
+    generated = [
+        fig01_system_architecture(),
+        fig02_stgnn_lstm_architecture(),
+        fig03_enkf_workflow(),
+        fig04_district_graph(master),
+        fig05_actual_vs_predicted(master),
+        fig06_model_comparison(master),
+        fig07_ablation_and_xai(master),
+        fig08_district_error_heatmap(master),
+        fig09_uncertainty_calibration(master),
+        fig10_extreme_events_and_assimilation(master),
+    ]
+    return [str(p) for p in generated]
+
+
+if __name__ == "__main__":
+    paths = generate_all_figures()
+    print(f"Generated {len(paths)} figures in {FIG_DIR}")
+    for p in paths:
+        print(" -", Path(p).name)

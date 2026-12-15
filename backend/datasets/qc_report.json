@@ -1,0 +1,53 @@
+{
+  "qc_timestamp_utc": "2026-12-15T18:26:46.137686+00:00",
+  "initial_rows": 120549,
+  "final_rows": 120549,
+  "duplicates_removed": 0,
+  "districts": 33,
+  "date_range": {
+    "start": "2016-09-13",
+    "end": "2026-09-13",
+    "expected_days": 3653
+  },
+  "incomplete_districts": {},
+  "spatial_outliers": 0,
+  "thermal_order_corrections": 0,
+  "missing_counts_before_qc": {
+    "uv_index_max": 120549,
+    "modis_ndvi": 120549,
+    "vci_pct": 120549,
+    "ndvi_anomaly": 120549
+  },
+  "physical_bound_outliers": {},
+  "flag_distribution": {
+    "PASS": 120549
+  },
+  "sources": {
+    "atmospheric_reanalysis": "Open-Meteo ERA5 (historical_chhattisgarh.csv)",
+    "land_surface_soil": "Open-Meteo ERA5-Land (soil_moisture_0_to_7cm_mean, 7_to_28cm_mean)",
+    "satellite_agro": "NASA POWER v2 (GWETTOP, GWETROOT, ALLSKY_SFC_SW_DWN)",
+    "satellite_ndvi": "Not fetched (optional; NASA POWER GWETROOT active)",
+    "independent_validation": "IMD 2025 Gridded Rainfall (0.25 deg) & Mean Temperature (1.0 deg)",
+    "nwp_archive": "Unavailable"
+  },
+  "spatial_graph": {
+    "num_nodes": 33,
+    "num_undirected_edges": 132,
+    "num_directed_edges_with_self_loops": 297,
+    "radius_km": 115.0,
+    "min_k": 4,
+    "gaussian_sigma_km": 83.63,
+    "mean_degree": 8.0,
+    "min_degree": 4,
+    "max_degree": 13,
+    "mean_edge_distance_km": 80.24,
+    "static_feature_names": [
+      "latitude_z",
+      "longitude_z",
+      "elevation_m_z",
+      "zone_northern_hills",
+      "zone_central_plains",
+      "zone_bastar_plateau"
+    ]
+  }
+}

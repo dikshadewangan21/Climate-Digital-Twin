@@ -1,0 +1,1148 @@
+{
+  "summary": {
+    "num_nodes": 33,
+    "num_undirected_edges": 132,
+    "num_directed_edges_with_self_loops": 297,
+    "radius_km": 115.0,
+    "min_k": 4,
+    "gaussian_sigma_km": 83.63,
+    "mean_degree": 8.0,
+    "min_degree": 4,
+    "max_degree": 13,
+    "mean_edge_distance_km": 80.24,
+    "static_feature_names": [
+      "latitude_z",
+      "longitude_z",
+      "elevation_m_z",
+      "zone_northern_hills",
+      "zone_central_plains",
+      "zone_bastar_plateau"
+    ]
+  },
+  "nodes": [
+    {
+      "index": 0,
+      "id": "balod",
+      "name": "Balod",
+      "lat": 20.73,
+      "lon": 81.2,
+      "elevation_m": 324.0,
+      "physiographic_zone": 2,
+      "degree": 10
+    },
+    {
+      "index": 1,
+      "id": "baloda-bazar",
+      "name": "Baloda Bazar-Bhatapara",
+      "lat": 21.66,
+      "lon": 82.16,
+      "elevation_m": 262.0,
+      "physiographic_zone": 2,
+      "degree": 12
+    },
+    {
+      "index": 2,
+      "id": "balrampur",
+      "name": "Balrampur-Ramanujganj",
+      "lat": 23.8,
+      "lon": 83.7,
+      "elevation_m": 417.0,
+      "physiographic_zone": 1,
+      "degree": 4
+    },
+    {
+      "index": 3,
+      "id": "bastar",
+      "name": "Bastar",
+      "lat": 19.06,
+      "lon": 82.02,
+      "elevation_m": 556.0,
+      "physiographic_zone": 3,
+      "degree": 4
+    },
+    {
+      "index": 4,
+      "id": "bemetara",
+      "name": "Bemetara",
+      "lat": 21.72,
+      "lon": 81.53,
+      "elevation_m": 278.0,
+      "physiographic_zone": 2,
+      "degree": 11
+    },
+    {
+      "index": 5,
+      "id": "bijapur",
+      "name": "Bijapur",
+      "lat": 18.85,
+      "lon": 80.83,
+      "elevation_m": 411.0,
+      "physiographic_zone": 3,
+      "degree": 4
+    },
+    {
+      "index": 6,
+      "id": "bilaspur",
+      "name": "Bilaspur",
+      "lat": 22.08,
+      "lon": 82.15,
+      "elevation_m": 268.0,
+      "physiographic_zone": 2,
+      "degree": 11
+    },
+    {
+      "index": 7,
+      "id": "dantewada",
+      "name": "Dantewada",
+      "lat": 18.9,
+      "lon": 81.35,
+      "elevation_m": 353.0,
+      "physiographic_zone": 3,
+      "degree": 5
+    },
+    {
+      "index": 8,
+      "id": "dhamtari",
+      "name": "Dhamtari",
+      "lat": 20.71,
+      "lon": 81.55,
+      "elevation_m": 313.0,
+      "physiographic_zone": 2,
+      "degree": 11
+    },
+    {
+      "index": 9,
+      "id": "durg",
+      "name": "Durg",
+      "lat": 21.19,
+      "lon": 81.28,
+      "elevation_m": 297.0,
+      "physiographic_zone": 2,
+      "degree": 13
+    },
+    {
+      "index": 10,
+      "id": "gariaband",
+      "name": "Gariaband",
+      "lat": 20.63,
+      "lon": 82.06,
+      "elevation_m": 343.0,
+      "physiographic_zone": 2,
+      "degree": 7
+    },
+    {
+      "index": 11,
+      "id": "gaurela-pendra-marwahi",
+      "name": "Gaurela-Pendra-Marwahi",
+      "lat": 22.75,
+      "lon": 81.9,
+      "elevation_m": 546.0,
+      "physiographic_zone": 1,
+      "degree": 8
+    },
+    {
+      "index": 12,
+      "id": "janjgir-champa",
+      "name": "Janjgir-Champa",
+      "lat": 22.01,
+      "lon": 82.58,
+      "elevation_m": 247.0,
+      "physiographic_zone": 2,
+      "degree": 10
+    },
+    {
+      "index": 13,
+      "id": "jashpur",
+      "name": "Jashpur",
+      "lat": 22.89,
+      "lon": 84.14,
+      "elevation_m": 782.0,
+      "physiographic_zone": 1,
+      "degree": 4
+    },
+    {
+      "index": 14,
+      "id": "kanker",
+      "name": "Kanker",
+      "lat": 20.27,
+      "lon": 81.49,
+      "elevation_m": 401.0,
+      "physiographic_zone": 3,
+      "degree": 10
+    },
+    {
+      "index": 15,
+      "id": "khairagarh-chhuikhadan-gandai",
+      "name": "Khairagarh-Chhuikhadan-Gandai",
+      "lat": 21.42,
+      "lon": 80.98,
+      "elevation_m": 322.0,
+      "physiographic_zone": 2,
+      "degree": 9
+    },
+    {
+      "index": 16,
+      "id": "kondagaon",
+      "name": "Kondagaon",
+      "lat": 19.59,
+      "lon": 81.67,
+      "elevation_m": 592.0,
+      "physiographic_zone": 3,
+      "degree": 6
+    },
+    {
+      "index": 17,
+      "id": "korba",
+      "name": "Korba",
+      "lat": 22.35,
+      "lon": 82.68,
+      "elevation_m": 304.0,
+      "physiographic_zone": 2,
+      "degree": 12
+    },
+    {
+      "index": 18,
+      "id": "korea",
+      "name": "Korea",
+      "lat": 23.25,
+      "lon": 82.55,
+      "elevation_m": 527.0,
+      "physiographic_zone": 1,
+      "degree": 6
+    },
+    {
+      "index": 19,
+      "id": "kabirdham",
+      "name": "Kabirdham",
+      "lat": 22.01,
+      "lon": 81.22,
+      "elevation_m": 351.0,
+      "physiographic_zone": 2,
+      "degree": 9
+    },
+    {
+      "index": 20,
+      "id": "mahasamund",
+      "name": "Mahasamund",
+      "lat": 21.1,
+      "lon": 82.1,
+      "elevation_m": 315.0,
+      "physiographic_zone": 2,
+      "degree": 11
+    },
+    {
+      "index": 21,
+      "id": "manendragarh-chirmiri-bharatpur",
+      "name": "Manendragarh-Chirmiri-Bharatpur",
+      "lat": 23.2,
+      "lon": 82.35,
+      "elevation_m": 502.0,
+      "physiographic_zone": 1,
+      "degree": 5
+    },
+    {
+      "index": 22,
+      "id": "mohla-manpur-ambagarh-chowki",
+      "name": "Mohla-Manpur-Ambagarh Chowki",
+      "lat": 20.45,
+      "lon": 80.85,
+      "elevation_m": 388.0,
+      "physiographic_zone": 2,
+      "degree": 7
+    },
+    {
+      "index": 23,
+      "id": "mungeli",
+      "name": "Mungeli",
+      "lat": 22.07,
+      "lon": 81.69,
+      "elevation_m": 287.0,
+      "physiographic_zone": 2,
+      "degree": 10
+    },
+    {
+      "index": 24,
+      "id": "narayanpur",
+      "name": "Narayanpur",
+      "lat": 19.72,
+      "lon": 81.25,
+      "elevation_m": 519.0,
+      "physiographic_zone": 3,
+      "degree": 8
+    },
+    {
+      "index": 25,
+      "id": "raigarh",
+      "name": "Raigarh",
+      "lat": 21.9,
+      "lon": 83.4,
+      "elevation_m": 225.0,
+      "physiographic_zone": 2,
+      "degree": 5
+    },
+    {
+      "index": 26,
+      "id": "raipur",
+      "name": "Raipur",
+      "lat": 21.25,
+      "lon": 81.63,
+      "elevation_m": 297.0,
+      "physiographic_zone": 2,
+      "degree": 13
+    },
+    {
+      "index": 27,
+      "id": "rajnandgaon",
+      "name": "Rajnandgaon",
+      "lat": 21.1,
+      "lon": 81.03,
+      "elevation_m": 313.0,
+      "physiographic_zone": 2,
+      "degree": 10
+    },
+    {
+      "index": 28,
+      "id": "sakti",
+      "name": "Sakti",
+      "lat": 22.03,
+      "lon": 82.96,
+      "elevation_m": 243.0,
+      "physiographic_zone": 2,
+      "degree": 6
+    },
+    {
+      "index": 29,
+      "id": "sarangarh-bilaigarh",
+      "name": "Sarangarh-Bilaigarh",
+      "lat": 21.59,
+      "lon": 83.08,
+      "elevation_m": 236.0,
+      "physiographic_zone": 2,
+      "degree": 6
+    },
+    {
+      "index": 30,
+      "id": "sukma",
+      "name": "Sukma",
+      "lat": 18.39,
+      "lon": 81.66,
+      "elevation_m": 225.0,
+      "physiographic_zone": 3,
+      "degree": 4
+    },
+    {
+      "index": 31,
+      "id": "surajpur",
+      "name": "Surajpur",
+      "lat": 23.21,
+      "lon": 82.86,
+      "elevation_m": 532.0,
+      "physiographic_zone": 1,
+      "degree": 7
+    },
+    {
+      "index": 32,
+      "id": "surguja",
+      "name": "Surguja",
+      "lat": 23.12,
+      "lon": 83.2,
+      "elevation_m": 612.0,
+      "physiographic_zone": 1,
+      "degree": 6
+    }
+  ],
+  "edges": [
+    {
+      "source": "balod",
+      "target": "dhamtari",
+      "distance_km": 36.47,
+      "weight": 0.9093
+    },
+    {
+      "source": "balod",
+      "target": "durg",
+      "distance_km": 51.82,
+      "weight": 0.8253
+    },
+    {
+      "source": "balod",
+      "target": "gariaband",
+      "distance_km": 90.15,
+      "weight": 0.5593
+    },
+    {
+      "source": "balod",
+      "target": "kanker",
+      "distance_km": 59.4,
+      "weight": 0.777
+    },
+    {
+      "source": "balod",
+      "target": "khairagarh-chhuikhadan-gandai",
+      "distance_km": 80.05,
+      "weight": 0.6325
+    },
+    {
+      "source": "balod",
+      "target": "mahasamund",
+      "distance_km": 102.13,
+      "weight": 0.4744
+    },
+    {
+      "source": "balod",
+      "target": "mohla-manpur-ambagarh-chowki",
+      "distance_km": 47.92,
+      "weight": 0.8486
+    },
+    {
+      "source": "balod",
+      "target": "narayanpur",
+      "distance_km": 112.43,
+      "weight": 0.4051
+    },
+    {
+      "source": "balod",
+      "target": "raipur",
+      "distance_km": 73.05,
+      "weight": 0.6828
+    },
+    {
+      "source": "balod",
+      "target": "rajnandgaon",
+      "distance_km": 44.77,
+      "weight": 0.8665
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "bemetara",
+      "distance_km": 65.43,
+      "weight": 0.7363
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "bilaspur",
+      "distance_km": 46.71,
+      "weight": 0.8555
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "durg",
+      "distance_km": 105.02,
+      "weight": 0.4545
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "gariaband",
+      "distance_km": 115.0,
+      "weight": 0.3885
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "janjgir-champa",
+      "distance_km": 58.26,
+      "weight": 0.7845
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "korba",
+      "distance_km": 93.6,
+      "weight": 0.5345
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "kabirdham",
+      "distance_km": 104.54,
+      "weight": 0.4578
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "mahasamund",
+      "distance_km": 62.58,
+      "weight": 0.7558
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "mungeli",
+      "distance_km": 66.56,
+      "weight": 0.7285
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "raipur",
+      "distance_km": 71.32,
+      "weight": 0.6951
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "sakti",
+      "distance_km": 92.25,
+      "weight": 0.5442
+    },
+    {
+      "source": "baloda-bazar",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 95.42,
+      "weight": 0.5216
+    },
+    {
+      "source": "balrampur",
+      "target": "jashpur",
+      "distance_km": 110.71,
+      "weight": 0.4163
+    },
+    {
+      "source": "balrampur",
+      "target": "korea",
+      "distance_km": 132.24,
+      "weight": 0.2864
+    },
+    {
+      "source": "balrampur",
+      "target": "surajpur",
+      "distance_km": 107.89,
+      "weight": 0.4351
+    },
+    {
+      "source": "balrampur",
+      "target": "surguja",
+      "distance_km": 91.21,
+      "weight": 0.5517
+    },
+    {
+      "source": "bastar",
+      "target": "dantewada",
+      "distance_km": 72.66,
+      "weight": 0.6856
+    },
+    {
+      "source": "bastar",
+      "target": "kondagaon",
+      "distance_km": 69.44,
+      "weight": 0.7084
+    },
+    {
+      "source": "bastar",
+      "target": "narayanpur",
+      "distance_km": 109.13,
+      "weight": 0.4268
+    },
+    {
+      "source": "bastar",
+      "target": "sukma",
+      "distance_km": 83.59,
+      "weight": 0.6068
+    },
+    {
+      "source": "bemetara",
+      "target": "bilaspur",
+      "distance_km": 75.46,
+      "weight": 0.6656
+    },
+    {
+      "source": "bemetara",
+      "target": "dhamtari",
+      "distance_km": 112.33,
+      "weight": 0.4057
+    },
+    {
+      "source": "bemetara",
+      "target": "durg",
+      "distance_km": 64.36,
+      "weight": 0.7437
+    },
+    {
+      "source": "bemetara",
+      "target": "janjgir-champa",
+      "distance_km": 113.05,
+      "weight": 0.401
+    },
+    {
+      "source": "bemetara",
+      "target": "khairagarh-chhuikhadan-gandai",
+      "distance_km": 65.94,
+      "weight": 0.7328
+    },
+    {
+      "source": "bemetara",
+      "target": "kabirdham",
+      "distance_km": 45.42,
+      "weight": 0.8629
+    },
+    {
+      "source": "bemetara",
+      "target": "mahasamund",
+      "distance_km": 90.75,
+      "weight": 0.555
+    },
+    {
+      "source": "bemetara",
+      "target": "mungeli",
+      "distance_km": 42.27,
+      "weight": 0.8801
+    },
+    {
+      "source": "bemetara",
+      "target": "raipur",
+      "distance_km": 53.28,
+      "weight": 0.8163
+    },
+    {
+      "source": "bemetara",
+      "target": "rajnandgaon",
+      "distance_km": 86.21,
+      "weight": 0.5878
+    },
+    {
+      "source": "bijapur",
+      "target": "dantewada",
+      "distance_km": 54.99,
+      "weight": 0.8056
+    },
+    {
+      "source": "bijapur",
+      "target": "kondagaon",
+      "distance_km": 120.62,
+      "weight": 0.3534
+    },
+    {
+      "source": "bijapur",
+      "target": "narayanpur",
+      "distance_km": 106.31,
+      "weight": 0.4457
+    },
+    {
+      "source": "bijapur",
+      "target": "sukma",
+      "distance_km": 101.32,
+      "weight": 0.48
+    },
+    {
+      "source": "bilaspur",
+      "target": "gaurela-pendra-marwahi",
+      "distance_km": 78.81,
+      "weight": 0.6414
+    },
+    {
+      "source": "bilaspur",
+      "target": "janjgir-champa",
+      "distance_km": 45.0,
+      "weight": 0.8652
+    },
+    {
+      "source": "bilaspur",
+      "target": "korba",
+      "distance_km": 62.27,
+      "weight": 0.7579
+    },
+    {
+      "source": "bilaspur",
+      "target": "kabirdham",
+      "distance_km": 96.17,
+      "weight": 0.5162
+    },
+    {
+      "source": "bilaspur",
+      "target": "mahasamund",
+      "distance_km": 109.09,
+      "weight": 0.427
+    },
+    {
+      "source": "bilaspur",
+      "target": "mungeli",
+      "distance_km": 47.41,
+      "weight": 0.8515
+    },
+    {
+      "source": "bilaspur",
+      "target": "raipur",
+      "distance_km": 106.8,
+      "weight": 0.4424
+    },
+    {
+      "source": "bilaspur",
+      "target": "sakti",
+      "distance_km": 83.66,
+      "weight": 0.6063
+    },
+    {
+      "source": "bilaspur",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 110.38,
+      "weight": 0.4185
+    },
+    {
+      "source": "dantewada",
+      "target": "kondagaon",
+      "distance_km": 83.76,
+      "weight": 0.6056
+    },
+    {
+      "source": "dantewada",
+      "target": "narayanpur",
+      "distance_km": 91.78,
+      "weight": 0.5476
+    },
+    {
+      "source": "dantewada",
+      "target": "sukma",
+      "distance_km": 65.44,
+      "weight": 0.7362
+    },
+    {
+      "source": "dhamtari",
+      "target": "durg",
+      "distance_km": 60.29,
+      "weight": 0.7711
+    },
+    {
+      "source": "dhamtari",
+      "target": "gariaband",
+      "distance_km": 53.8,
+      "weight": 0.8131
+    },
+    {
+      "source": "dhamtari",
+      "target": "kanker",
+      "distance_km": 49.32,
+      "weight": 0.8404
+    },
+    {
+      "source": "dhamtari",
+      "target": "khairagarh-chhuikhadan-gandai",
+      "distance_km": 98.65,
+      "weight": 0.4987
+    },
+    {
+      "source": "dhamtari",
+      "target": "mahasamund",
+      "distance_km": 71.73,
+      "weight": 0.6922
+    },
+    {
+      "source": "dhamtari",
+      "target": "mohla-manpur-ambagarh-chowki",
+      "distance_km": 78.39,
+      "weight": 0.6444
+    },
+    {
+      "source": "dhamtari",
+      "target": "narayanpur",
+      "distance_km": 114.45,
+      "weight": 0.392
+    },
+    {
+      "source": "dhamtari",
+      "target": "raipur",
+      "distance_km": 60.62,
+      "weight": 0.769
+    },
+    {
+      "source": "dhamtari",
+      "target": "rajnandgaon",
+      "distance_km": 69.27,
+      "weight": 0.7096
+    },
+    {
+      "source": "durg",
+      "target": "gariaband",
+      "distance_km": 102.18,
+      "weight": 0.474
+    },
+    {
+      "source": "durg",
+      "target": "kanker",
+      "distance_km": 104.6,
+      "weight": 0.4573
+    },
+    {
+      "source": "durg",
+      "target": "khairagarh-chhuikhadan-gandai",
+      "distance_km": 40.25,
+      "weight": 0.8906
+    },
+    {
+      "source": "durg",
+      "target": "kabirdham",
+      "distance_km": 91.39,
+      "weight": 0.5504
+    },
+    {
+      "source": "durg",
+      "target": "mahasamund",
+      "distance_km": 85.63,
+      "weight": 0.592
+    },
+    {
+      "source": "durg",
+      "target": "mohla-manpur-ambagarh-chowki",
+      "distance_km": 93.64,
+      "weight": 0.5343
+    },
+    {
+      "source": "durg",
+      "target": "mungeli",
+      "distance_km": 106.63,
+      "weight": 0.4435
+    },
+    {
+      "source": "durg",
+      "target": "raipur",
+      "distance_km": 36.89,
+      "weight": 0.9073
+    },
+    {
+      "source": "durg",
+      "target": "rajnandgaon",
+      "distance_km": 27.79,
+      "weight": 0.9463
+    },
+    {
+      "source": "gariaband",
+      "target": "kanker",
+      "distance_km": 71.62,
+      "weight": 0.693
+    },
+    {
+      "source": "gariaband",
+      "target": "mahasamund",
+      "distance_km": 52.43,
+      "weight": 0.8216
+    },
+    {
+      "source": "gariaband",
+      "target": "raipur",
+      "distance_km": 82.14,
+      "weight": 0.6173
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "janjgir-champa",
+      "distance_km": 107.98,
+      "weight": 0.4345
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "korba",
+      "distance_km": 91.62,
+      "weight": 0.5487
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "korea",
+      "distance_km": 86.7,
+      "weight": 0.5842
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "kabirdham",
+      "distance_km": 107.98,
+      "weight": 0.4345
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "manendragarh-chirmiri-bharatpur",
+      "distance_km": 68.02,
+      "weight": 0.7184
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "mungeli",
+      "distance_km": 78.63,
+      "weight": 0.6427
+    },
+    {
+      "source": "gaurela-pendra-marwahi",
+      "target": "surajpur",
+      "distance_km": 110.79,
+      "weight": 0.4158
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "korba",
+      "distance_km": 39.18,
+      "weight": 0.896
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "mahasamund",
+      "distance_km": 112.71,
+      "weight": 0.4032
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "mungeli",
+      "distance_km": 91.97,
+      "weight": 0.5462
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "raigarh",
+      "distance_km": 85.45,
+      "weight": 0.5933
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "sakti",
+      "distance_km": 39.23,
+      "weight": 0.8958
+    },
+    {
+      "source": "janjgir-champa",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 69.61,
+      "weight": 0.7072
+    },
+    {
+      "source": "jashpur",
+      "target": "raigarh",
+      "distance_km": 133.81,
+      "weight": 0.278
+    },
+    {
+      "source": "jashpur",
+      "target": "surajpur",
+      "distance_km": 135.71,
+      "weight": 0.268
+    },
+    {
+      "source": "jashpur",
+      "target": "surguja",
+      "distance_km": 99.55,
+      "weight": 0.4924
+    },
+    {
+      "source": "kanker",
+      "target": "kondagaon",
+      "distance_km": 77.92,
+      "weight": 0.6479
+    },
+    {
+      "source": "kanker",
+      "target": "mahasamund",
+      "distance_km": 112.0,
+      "weight": 0.4078
+    },
+    {
+      "source": "kanker",
+      "target": "mohla-manpur-ambagarh-chowki",
+      "distance_km": 69.66,
+      "weight": 0.7069
+    },
+    {
+      "source": "kanker",
+      "target": "narayanpur",
+      "distance_km": 66.1,
+      "weight": 0.7317
+    },
+    {
+      "source": "kanker",
+      "target": "raipur",
+      "distance_km": 109.94,
+      "weight": 0.4214
+    },
+    {
+      "source": "kanker",
+      "target": "rajnandgaon",
+      "distance_km": 103.96,
+      "weight": 0.4618
+    },
+    {
+      "source": "khairagarh-chhuikhadan-gandai",
+      "target": "kabirdham",
+      "distance_km": 70.13,
+      "weight": 0.7035
+    },
+    {
+      "source": "khairagarh-chhuikhadan-gandai",
+      "target": "mohla-manpur-ambagarh-chowki",
+      "distance_km": 108.7,
+      "weight": 0.4297
+    },
+    {
+      "source": "khairagarh-chhuikhadan-gandai",
+      "target": "mungeli",
+      "distance_km": 102.96,
+      "weight": 0.4686
+    },
+    {
+      "source": "khairagarh-chhuikhadan-gandai",
+      "target": "raipur",
+      "distance_km": 69.93,
+      "weight": 0.705
+    },
+    {
+      "source": "khairagarh-chhuikhadan-gandai",
+      "target": "rajnandgaon",
+      "distance_km": 35.96,
+      "weight": 0.9117
+    },
+    {
+      "source": "kondagaon",
+      "target": "narayanpur",
+      "distance_km": 46.3,
+      "weight": 0.8579
+    },
+    {
+      "source": "kondagaon",
+      "target": "sukma",
+      "distance_km": 133.44,
+      "weight": 0.28
+    },
+    {
+      "source": "korba",
+      "target": "korea",
+      "distance_km": 100.96,
+      "weight": 0.4825
+    },
+    {
+      "source": "korba",
+      "target": "manendragarh-chirmiri-bharatpur",
+      "distance_km": 100.39,
+      "weight": 0.4865
+    },
+    {
+      "source": "korba",
+      "target": "mungeli",
+      "distance_km": 106.56,
+      "weight": 0.444
+    },
+    {
+      "source": "korba",
+      "target": "raigarh",
+      "distance_km": 89.47,
+      "weight": 0.5642
+    },
+    {
+      "source": "korba",
+      "target": "sakti",
+      "distance_km": 45.8,
+      "weight": 0.8608
+    },
+    {
+      "source": "korba",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 94.04,
+      "weight": 0.5314
+    },
+    {
+      "source": "korba",
+      "target": "surajpur",
+      "distance_km": 97.39,
+      "weight": 0.5076
+    },
+    {
+      "source": "korba",
+      "target": "surguja",
+      "distance_km": 100.87,
+      "weight": 0.4831
+    },
+    {
+      "source": "korea",
+      "target": "manendragarh-chirmiri-bharatpur",
+      "distance_km": 21.18,
+      "weight": 0.9684
+    },
+    {
+      "source": "korea",
+      "target": "surajpur",
+      "distance_km": 31.99,
+      "weight": 0.9295
+    },
+    {
+      "source": "korea",
+      "target": "surguja",
+      "distance_km": 67.99,
+      "weight": 0.7185
+    },
+    {
+      "source": "kabirdham",
+      "target": "mungeli",
+      "distance_km": 48.9,
+      "weight": 0.8429
+    },
+    {
+      "source": "kabirdham",
+      "target": "raipur",
+      "distance_km": 94.54,
+      "weight": 0.5278
+    },
+    {
+      "source": "kabirdham",
+      "target": "rajnandgaon",
+      "distance_km": 103.08,
+      "weight": 0.4678
+    },
+    {
+      "source": "mahasamund",
+      "target": "raipur",
+      "distance_km": 51.51,
+      "weight": 0.8272
+    },
+    {
+      "source": "mahasamund",
+      "target": "rajnandgaon",
+      "distance_km": 111.0,
+      "weight": 0.4144
+    },
+    {
+      "source": "manendragarh-chirmiri-bharatpur",
+      "target": "surajpur",
+      "distance_km": 52.13,
+      "weight": 0.8234
+    },
+    {
+      "source": "manendragarh-chirmiri-bharatpur",
+      "target": "surguja",
+      "distance_km": 87.35,
+      "weight": 0.5795
+    },
+    {
+      "source": "mohla-manpur-ambagarh-chowki",
+      "target": "narayanpur",
+      "distance_km": 91.29,
+      "weight": 0.5511
+    },
+    {
+      "source": "mohla-manpur-ambagarh-chowki",
+      "target": "rajnandgaon",
+      "distance_km": 74.66,
+      "weight": 0.6713
+    },
+    {
+      "source": "mungeli",
+      "target": "raipur",
+      "distance_km": 91.39,
+      "weight": 0.5504
+    },
+    {
+      "source": "raigarh",
+      "target": "sakti",
+      "distance_km": 47.62,
+      "weight": 0.8503
+    },
+    {
+      "source": "raigarh",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 47.76,
+      "weight": 0.8496
+    },
+    {
+      "source": "raipur",
+      "target": "rajnandgaon",
+      "distance_km": 64.41,
+      "weight": 0.7433
+    },
+    {
+      "source": "sakti",
+      "target": "sarangarh-bilaigarh",
+      "distance_km": 50.47,
+      "weight": 0.8335
+    },
+    {
+      "source": "surajpur",
+      "target": "surguja",
+      "distance_km": 36.17,
+      "weight": 0.9107
+    }
+  ]
+}

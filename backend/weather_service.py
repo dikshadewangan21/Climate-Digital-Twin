@@ -87,10 +87,13 @@ def _dataset_fallback(lat: float, lon: float, past_days: int, forecast_days: int
     total_len = len(sample)
     times = [(today_dt - timedelta(days=total_len - 1 - i)).isoformat() for i in range(total_len)]
 
+    from datetime import datetime, timezone
     return {
         "latitude": lat,
         "longitude": lon,
         "timezone": "Asia/Kolkata",
+        "data_source": "Local historical_chhattisgarh.csv fallback (Open-Meteo ERA5 archive)",
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
         "current": {
             "temperature_2m": float(latest.get("temperature_2m_mean") or 28.5),
             "relative_humidity_2m": float(latest.get("relative_humidity_2m_mean") or 65.0),
@@ -124,6 +127,7 @@ def _dataset_fallback(lat: float, lon: float, past_days: int, forecast_days: int
     }
 
 def _get(url: str, params: dict[str, Any]) -> dict[str, Any]:
+    from datetime import datetime, timezone
     cache_key = f"{url}?{json.dumps(params, sort_keys=True)}"
     now = time.time()
     if cache_key in _CACHE:
@@ -137,6 +141,9 @@ def _get(url: str, params: dict[str, Any]) -> dict[str, Any]:
             r = requests.get(url, params=params, timeout=15)
             r.raise_for_status()
             data = r.json()
+            if isinstance(data, dict):
+                data.setdefault("retrieved_at_utc", datetime.now(timezone.utc).isoformat())
+                data.setdefault("data_source", "Open-Meteo API")
             _CACHE[cache_key] = (now, data)
             return data
         except requests.exceptions.HTTPError as err:
@@ -180,7 +187,10 @@ def live_weather(lat: float, lon: float, past_days: int = 7, forecast_days: int 
         ]),
         "daily": ",".join(DAILY_VARS),
     }
-    return _get(FORECAST_URL, params)
+    res = _get(FORECAST_URL, params)
+    if isinstance(res, dict) and "data_source" not in res:
+        res["data_source"] = "Open-Meteo Forecast API"
+    return res
 
 
 def historical_weather(lat: float, lon: float, start: date, end: date) -> dict[str, Any]:
