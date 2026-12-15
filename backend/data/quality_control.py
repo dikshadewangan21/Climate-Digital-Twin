@@ -91,7 +91,16 @@ def run_quality_control(
         if c in work.columns
     ]
 
+    optional_cols = [
+        c for c in ["uv_index_max", "modis_ndvi", "vci_pct", "ndvi_anomaly"]
+        if c in work.columns and c not in core_cols
+    ]
+
     missing_counts = {c: int(work[c].isna().sum()) for c in work.columns}
+    missing_pct = {
+        c: round(100.0 * float(work[c].isna().mean()), 2)
+        for c in work.columns if work[c].isna().any()
+    }
     outlier_counts: dict[str, int] = {}
     suspect_mask = pd.Series(False, index=work.index)
     notes = pd.Series("", index=work.index, dtype=object)
@@ -119,11 +128,10 @@ def run_quality_control(
         if thermal_inconsistent > 0:
             suspect_mask |= bad_t
             notes.loc[bad_t] = notes.loc[bad_t] + "thermal_order;"
-            # Enforce physical order cleanly
             work.loc[bad_t, "temperature_2m_min"] = np.minimum(tmin[bad_t], tmean[bad_t])
             work.loc[bad_t, "temperature_2m_max"] = np.maximum(tmax[bad_t], tmean[bad_t])
 
-    # 5. Missing value imputation (district-wise forward/backward interpolation only for small gaps)
+    # 5. Missing value imputation ONLY on required modeling columns
     imputed_counts: dict[str, int] = {}
     for col in core_cols:
         na_mask = work[col].isna()
@@ -148,7 +156,16 @@ def run_quality_control(
     }
 
     fail_mask = spatial_bad | work[core_cols].isna().any(axis=1)
-    work["qc_flag"] = np.where(fail_mask, "FAIL", np.where(suspect_mask, "SUSPECT_IMPUTED", "PASS"))
+    opt_missing_mask = work[optional_cols].isna().any(axis=1) if optional_cols else pd.Series(False, index=work.index)
+    work["qc_flag"] = np.where(
+        fail_mask,
+        "FAIL",
+        np.where(
+            suspect_mask,
+            "SUSPECT_IMPUTED",
+            np.where(opt_missing_mask, "PASS_CORE_ONLY", "PASS"),
+        ),
+    )
     work["qc_notes"] = notes.str.rstrip(";")
 
     report = {
@@ -158,10 +175,13 @@ def run_quality_control(
         "duplicates_removed": n_duplicates,
         "districts": int(work[district_col].nunique()),
         "date_range": {"start": str(min_d.date()), "end": str(max_d.date()), "expected_days": expected_days},
+        "required_columns": core_cols,
+        "optional_columns": optional_cols,
         "incomplete_districts": incomplete_districts,
         "spatial_outliers": int(spatial_bad.sum()),
         "thermal_order_corrections": thermal_inconsistent,
         "missing_counts_before_qc": {k: v for k, v in missing_counts.items() if v > 0},
+        "missing_pct_before_qc": missing_pct,
         "physical_bound_outliers": {k: v for k, v in outlier_counts.items() if v > 0},
         "flag_distribution": {str(k): int(v) for k, v in work["qc_flag"].value_counts().items()},
     }

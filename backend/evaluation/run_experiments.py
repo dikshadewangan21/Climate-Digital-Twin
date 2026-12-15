@@ -1,12 +1,13 @@
 """
 Reproducible Research Experiment Pipeline (Experiments 1–6).
 
-Executes on strictly leakage-free chronological splits:
-  - Train:            2016-09-13 .. 2022-12-31
-  - Val/Calibration:  2023-01-01 .. 2024-06-30
-  - Test:             2024-07-01 .. 2026-09-13
+Executes on strictly leakage-free chronological splits with 7-day sequence + horizon purge/embargo:
+  - Train:            2016-09-13 .. 2022-06-30
+  - Validation:       2022-07-08 .. 2023-06-30  (early stopping & model selection)
+  - Calibration:      2023-07-08 .. 2024-06-30  (disjoint CQR conformal calibration)
+  - Test:             2024-07-08 .. 2026-09-13  (locked out-of-sample evaluation)
 
-Saves all configurations, random seeds, checkpoints, CSV tables, and JSON artifacts
+Saves all configurations, multi-seed statistics, checkpoints, CSV tables, and JSON artifacts
 to `research/results/` and `backend/saved_models_research/`.
 """
 
@@ -429,10 +430,12 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
 
     tr = ds.splits["train"]
     va = ds.splits["val"]
+    ca = ds.splits["calib"]
     te = ds.splits["test"]
 
     B_tr, _, T, F_dyn = tr["X_scaled"].shape
     B_va = va["X_scaled"].shape[0]
+    B_ca = ca["X_scaled"].shape[0]
     B_te = te["X_scaled"].shape[0]
     H, D = len(HORIZONS), len(TARGETS)
 
@@ -442,11 +445,12 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
     Y_va_flat = va["Y_scaled"].reshape(B_va * N, H, D)
     X_te_flat = te["X_scaled"].reshape(B_te * N, T, F_dyn)
 
+    Y_ca_raw = ca["Y_raw"]  # (B_ca, N, H, D)
     Y_te_raw = te["Y_raw"]  # (B_te, N, H, D)
-    Y_va_raw = va["Y_raw"]  # (B_va, N, H, D)
 
     # =========================================================================
     # EXPERIMENT 1 & 2: Model Comparison & Multi-Horizon Analysis (7 Models)
+    # Also executes multi-seed runs [42, 101, 202] for ML/DL variance & 95% CIs
     # =========================================================================
     predictions_raw: dict[str, np.ndarray] = {}
 
@@ -455,10 +459,9 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
     y_pers_te = pers.predict(te["X_raw"].reshape(B_te * N, T, F_dyn)).reshape(B_te, N, H, D)
     predictions_raw["Persistence"] = y_pers_te
 
-    # 2. Seasonal Climatology Baseline (fit on train only)
+    # 2. Seasonal Climatology Baseline (fit strictly on train split)
     tr_dids = np.tile(np.array(district_ids), B_tr)
     tr_doys = np.repeat(pd.to_datetime(tr["origin_dates"]).dayofyear.values, N)
-    # Fit on 1-day target from train
     clim = SeasonalClimatologyBaseline(HORIZONS).fit(
         tr_dids, tr_doys, tr["Y_raw"][:, :, 0, :].reshape(B_tr * N, D)
     )
@@ -467,84 +470,137 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
     y_clim_te = clim.predict(te_dids, te_target_doys).reshape(B_te, N, H, D)
     predictions_raw["SeasonalClimatology"] = y_clim_te
 
-    # 3. Random Forest (subsample stride=2 on train for memory/runtime efficiency while deterministic)
-    rf = RandomForestForecaster(n_estimators=70, max_depth=14, random_state=SEED)
-    rf.fit(X_tr_flat[::2], Y_tr_flat[::2])
-    y_rf_sc = rf.predict(X_te_flat).reshape(B_te, N, H, D)
-    predictions_raw["RandomForest"] = _inverse_targets(y_rf_sc, ds.target_scaler)
+    # Multi-seed training for stochastic ML/DL models (Seed 42 saved as primary model)
+    SEEDS = [42, 101, 202]
+    multiseed_records: list[dict[str, Any]] = []
+    lstm_train_info: dict[str, Any] = {"best_val_loss": None, "history": []}
+    gru_train_info: dict[str, Any] = {"best_val_loss": None, "history": []}
+    stgnn_train_info: dict[str, Any] = {"best_val_loss": None, "history": []}
+    stgnn_model: STGNNLSTM | None = None
+    xgb_primary: XGBoostForecaster | None = None
+    q_stgnn_ca_raw: np.ndarray | None = None
+    q_stgnn_te_raw: np.ndarray | None = None
+    gat_attn: np.ndarray | None = None
 
-    # 4. XGBoost
-    xgb_path = CKPT_DIR / "xgboost_forecaster.pkl"
-    if xgb_path.exists():
-        xgb = joblib.load(xgb_path)
-    else:
-        xgb = XGBoostForecaster(n_estimators=110, max_depth=6, learning_rate=0.06, random_state=SEED)
+    for seed_val in SEEDS:
+        is_primary = (seed_val == SEED)
+        set_seed(seed_val)
+        dl_epochs = 24 if is_primary else 16
+
+        # 3. Random Forest
+        rf = RandomForestForecaster(n_estimators=70, max_depth=14, random_state=seed_val)
+        rf.fit(X_tr_flat[::2], Y_tr_flat[::2])
+        y_rf_s = _inverse_targets(rf.predict(X_te_flat).reshape(B_te, N, H, D), ds.target_scaler)
+        ev_rf = _evaluate_model_predictions("RandomForest", Y_te_raw, y_rf_s, y_pers_te, district_ids)["summary"]
+        multiseed_records.append({"seed": seed_val, **ev_rf})
+        if is_primary:
+            predictions_raw["RandomForest"] = y_rf_s
+
+        # 4. XGBoost
+        xgb = XGBoostForecaster(n_estimators=110, max_depth=6, learning_rate=0.06, random_state=seed_val)
         xgb.fit(X_tr_flat, Y_tr_flat)
-        joblib.dump(xgb, xgb_path)
-    y_xgb_sc = xgb.predict(X_te_flat).reshape(B_te, N, H, D)
-    predictions_raw["XGBoost"] = _inverse_targets(y_xgb_sc, ds.target_scaler)
+        y_xgb_s = _inverse_targets(xgb.predict(X_te_flat).reshape(B_te, N, H, D), ds.target_scaler)
+        ev_xgb = _evaluate_model_predictions("XGBoost", Y_te_raw, y_xgb_s, y_pers_te, district_ids)["summary"]
+        multiseed_records.append({"seed": seed_val, **ev_xgb})
+        if is_primary:
+            xgb_primary = xgb
+            joblib.dump(xgb, CKPT_DIR / "xgboost_forecaster.pkl")
+            predictions_raw["XGBoost"] = y_xgb_s
 
-    # 5. Chronological ClimateLSTM Baseline
-    lstm_ckpt = CKPT_DIR / "ablation_lstm_only.pth"
-    lstm_model = STGNNLSTM(
-        input_size=F_dyn, static_size=graph["static_features"].shape[1],
-        hidden_size=96, lstm_layers=2, num_horizons=H, output_size=D,
-        dropout=0.2, use_spatial_graph=False, use_gat=False,
-    )
-    if lstm_ckpt.exists():
-        lstm_model.load_state_dict(torch.load(lstm_ckpt, map_location="cpu", weights_only=True))
-        lstm_train_info = {"best_val_loss": None, "history": []}
-    else:
-        lstm_train_info = _train_stgnn_model(
-            lstm_model, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
-            graph["static_features"], graph["adj_norm"], epochs=24,
-            ckpt_path=lstm_ckpt,
+        # 5. Chronological ClimateLSTM Baseline
+        set_seed(seed_val)
+        lstm_m = STGNNLSTM(
+            input_size=F_dyn, static_size=graph["static_features"].shape[1],
+            hidden_size=96, lstm_layers=2, num_horizons=H, output_size=D,
+            dropout=0.2, use_spatial_graph=False, use_gat=False,
         )
-    q_lstm_te_sc, _ = _predict_stgnn(lstm_model, te["X_scaled"], graph["static_features"], graph["adj_norm"])
-    predictions_raw["ClimateLSTM"] = _inverse_targets(q_lstm_te_sc[..., 1], ds.target_scaler)
-
-    # 6. GRU Baseline
-    gru_ckpt = CKPT_DIR / "gru_baseline.pth"
-    gru_model = MultiHorizonGRU(input_size=F_dyn, hidden_size=96, num_layers=2, num_horizons=H, output_size=D)
-    if gru_ckpt.exists():
-        gru_model.load_state_dict(torch.load(gru_ckpt, map_location="cpu", weights_only=True))
-        gru_train_info = {"best_val_loss": None, "history": []}
-    else:
-        gru_train_info = _train_flat_pytorch_model(
-            gru_model, X_tr_flat, Y_tr_flat, X_va_flat, Y_va_flat,
-            epochs=20, ckpt_path=gru_ckpt,
+        l_info = _train_stgnn_model(
+            lstm_m, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
+            graph["static_features"], graph["adj_norm"], epochs=dl_epochs,
+            ckpt_path=(CKPT_DIR / "ablation_lstm_only.pth") if is_primary else None,
         )
-    y_gru_sc = _predict_flat_pytorch(gru_model, X_te_flat).reshape(B_te, N, H, D)
-    predictions_raw["GRU"] = _inverse_targets(y_gru_sc, ds.target_scaler)
+        q_lstm_s, _ = _predict_stgnn(lstm_m, te["X_scaled"], graph["static_features"], graph["adj_norm"])
+        y_lstm_s = _inverse_targets(q_lstm_s[..., 1], ds.target_scaler)
+        ev_lstm_s = _evaluate_model_predictions("ClimateLSTM", Y_te_raw, y_lstm_s, y_pers_te, district_ids)["summary"]
+        multiseed_records.append({"seed": seed_val, **ev_lstm_s})
+        if is_primary:
+            lstm_train_info = l_info
+            predictions_raw["ClimateLSTM"] = y_lstm_s
 
-    # 7. Proposed ST-GNN + LSTM (Graph Attention + LSTM + Quantiles)
-    stgnn_model = STGNNLSTM(
-        input_size=F_dyn, static_size=graph["static_features"].shape[1],
-        hidden_size=96, lstm_layers=2, num_heads=4, num_horizons=H, output_size=D,
-        dropout=0.2, use_spatial_graph=True, use_gat=True,
-    )
-    stgnn_train_info = _train_stgnn_model(
-        stgnn_model, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
-        graph["static_features"], graph["adj_norm"], epochs=28,
-        ckpt_path=CKPT_DIR / "st_gnn_lstm_best.pth",
-    )
-    q_stgnn_va_sc, _ = _predict_stgnn(stgnn_model, va["X_scaled"], graph["static_features"], graph["adj_norm"])
-    q_stgnn_te_sc, gat_attn = _predict_stgnn(
-        stgnn_model, te["X_scaled"], graph["static_features"], graph["adj_norm"], return_attention=True
-    )
+        # 6. GRU Baseline
+        set_seed(seed_val)
+        gru_m = MultiHorizonGRU(input_size=F_dyn, hidden_size=96, num_layers=2, num_horizons=H, output_size=D)
+        g_info = _train_flat_pytorch_model(
+            gru_m, X_tr_flat, Y_tr_flat, X_va_flat, Y_va_flat,
+            epochs=20 if is_primary else 14,
+            ckpt_path=(CKPT_DIR / "gru_baseline.pth") if is_primary else None,
+        )
+        y_gru_s = _inverse_targets(_predict_flat_pytorch(gru_m, X_te_flat).reshape(B_te, N, H, D), ds.target_scaler)
+        ev_gru_s = _evaluate_model_predictions("GRU", Y_te_raw, y_gru_s, y_pers_te, district_ids)["summary"]
+        multiseed_records.append({"seed": seed_val, **ev_gru_s})
+        if is_primary:
+            gru_train_info = g_info
+            predictions_raw["GRU"] = y_gru_s
 
-    q_stgnn_va_raw = _inverse_targets(q_stgnn_va_sc, ds.target_scaler)
-    q_stgnn_te_raw = _inverse_targets(q_stgnn_te_sc, ds.target_scaler)
+        # 7. Proposed ST-GNN + LSTM (Graph Attention + LSTM + Quantiles)
+        set_seed(seed_val)
+        sg_m = STGNNLSTM(
+            input_size=F_dyn, static_size=graph["static_features"].shape[1],
+            hidden_size=96, lstm_layers=2, num_heads=4, num_horizons=H, output_size=D,
+            dropout=0.2, use_spatial_graph=True, use_gat=True,
+        )
+        sg_info = _train_stgnn_model(
+            sg_m, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
+            graph["static_features"], graph["adj_norm"], epochs=28 if is_primary else 16,
+            ckpt_path=(CKPT_DIR / "st_gnn_lstm_best.pth") if is_primary else None,
+        )
+        q_ca_sc_s, _ = _predict_stgnn(sg_m, ca["X_scaled"], graph["static_features"], graph["adj_norm"])
+        q_te_sc_s, attn_s = _predict_stgnn(
+            sg_m, te["X_scaled"], graph["static_features"], graph["adj_norm"], return_attention=is_primary
+        )
+        q_ca_raw_s = _inverse_targets(q_ca_sc_s, ds.target_scaler)
+        q_te_raw_s = _inverse_targets(q_te_sc_s, ds.target_scaler)
 
-    # Conformalized Quantile Regression (CQR) calibrated ONLY on Validation set
-    cqr_offsets = fit_conformal_quantile_adjustments(Y_va_raw, q_stgnn_va_raw, alpha=0.20)
-    np.save(CKPT_DIR / "cqr_offsets.npy", cqr_offsets)
-    q_stgnn_te_cal = apply_conformal_adjustments(
-        q_stgnn_te_raw, cqr_offsets, non_negative_target_indices=[PRECIP_TARGET_IDX, SOIL_TARGET_IDX]
-    )
-    predictions_raw["ST-GNN+LSTM"] = q_stgnn_te_cal[..., 1]  # P50 median
+        # Disjoint Conformalized Quantile Regression (CQR) calibrated STRICTLY on Calibration split (`ca`)
+        cqr_s = fit_conformal_quantile_adjustments(Y_ca_raw, q_ca_raw_s, alpha=0.20)
+        q_te_cal_s = apply_conformal_adjustments(
+            q_te_raw_s, cqr_s, non_negative_target_indices=[PRECIP_TARGET_IDX, SOIL_TARGET_IDX]
+        )
+        ev_sg_s = _evaluate_model_predictions("ST-GNN+LSTM", Y_te_raw, q_te_cal_s[..., 1], y_pers_te, district_ids)["summary"]
+        multiseed_records.append({"seed": seed_val, **ev_sg_s})
+        if is_primary:
+            stgnn_model = sg_m
+            stgnn_train_info = sg_info
+            q_stgnn_ca_raw = q_ca_raw_s
+            q_stgnn_te_raw = q_te_raw_s
+            gat_attn = attn_s
+            np.save(CKPT_DIR / "cqr_offsets.npy", cqr_s)
+            q_stgnn_te_cal = q_te_cal_s
+            predictions_raw["ST-GNN+LSTM"] = q_te_cal_s[..., 1]
 
-    # Compile Exp 1 & Exp 2 tables
+    set_seed(SEED)
+    assert stgnn_model is not None and xgb_primary is not None
+
+    # Save multi-seed raw runs and mean ± std + 95% CI summary (df = len(SEEDS)-1 -> t_0.975 = 4.3027 for n=3)
+    df_ms = pd.DataFrame(multiseed_records)
+    df_ms.to_csv(RESULTS_DIR / "exp1_multiseed_runs.csv", index=False)
+    ci_t = 4.3027 if len(SEEDS) == 3 else 1.96
+    ms_summary_rows = []
+    metric_cols = ["tmax_mae", "tmax_rmse", "tmax_skill_score", "tmean_mae", "rain_mae", "rain_rmse", "rain_csi_2_5mm", "soil_moisture_mae"]
+    for mname, grp in df_ms.groupby("model", sort=False):
+        row: dict[str, Any] = {"model": mname, "n_seeds": int(len(grp))}
+        for col in metric_cols:
+            vals = grp[col].astype(float).values
+            mean_v = float(np.mean(vals))
+            std_v = float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0
+            ci_hw = float(ci_t * std_v / np.sqrt(len(vals))) if len(vals) > 1 else 0.0
+            row[f"{col}_mean"] = round(mean_v, 4)
+            row[f"{col}_std"] = round(std_v, 4)
+            row[f"{col}_ci95"] = round(ci_hw, 4)
+        ms_summary_rows.append(row)
+    pd.DataFrame(ms_summary_rows).to_csv(RESULTS_DIR / "exp1_multiseed_summary.csv", index=False)
+
+    # Compile Exp 1 & Exp 2 tables (Primary Seed 42 on locked Test set)
     model_summaries = []
     horizon_rows_all = []
     district_rows_all = []
@@ -558,133 +614,176 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
     pd.DataFrame(horizon_rows_all).to_csv(RESULTS_DIR / "exp2_horizon_comparison.csv", index=False)
     pd.DataFrame(district_rows_all).to_csv(RESULTS_DIR / "exp1_district_performance.csv", index=False)
 
-    # Uncertainty Validation (Before vs After Conformal Calibration)
-    unc_raw = evaluate_uncertainty_metrics(Y_te_raw, q_stgnn_te_raw, TARGETS, HORIZONS, district_ids)
-    unc_cal = evaluate_uncertainty_metrics(Y_te_raw, q_stgnn_te_cal, TARGETS, HORIZONS, district_ids)
+    # Uncertainty Validation (Before vs After Disjoint Conformal Calibration, incl. Seasonal & Extreme Regimes)
+    unc_raw = evaluate_uncertainty_metrics(
+        Y_te_raw, q_stgnn_te_raw, TARGETS, HORIZONS, district_ids, origin_dates=te["origin_dates"]
+    )
+    unc_cal = evaluate_uncertainty_metrics(
+        Y_te_raw, q_stgnn_te_cal, TARGETS, HORIZONS, district_ids, origin_dates=te["origin_dates"]
+    )
     (RESULTS_DIR / "uncertainty_validation.json").write_text(
-        json.dumps({"uncalibrated": unc_raw, "conformal_calibrated": unc_cal}, indent=2),
+        json.dumps({"calibration_split_samples": int(B_ca * N), "uncalibrated": unc_raw, "conformal_calibrated": unc_cal}, indent=2),
         encoding="utf-8",
     )
 
     # =========================================================================
-    # NWP 2025 & IMD 2025 Cross-Comparison on Test Period
+    # Fair NWP (1-day & 3-day Previous Runs) & IMD 2025 Cross-Comparison
     # =========================================================================
     imd_val = validate_against_imd(df_fused)
     nwp_df = fetch_historical_nwp_comparison()
     nwp_comparison = None
-    if nwp_df is not None and not nwp_df.empty:
-        # Match 1-day ST-GNN+LSTM & LSTM forecasts against NWP 2025 on target_date = origin + 1d
-        target_dates_1d = (pd.to_datetime(te["origin_dates"]) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-        pred_records = []
+    if nwp_df is not None and not nwp_df.empty and "nwp_tmax_prev1d" in nwp_df.columns:
         idx_tmax = TARGETS.index("temperature_2m_max")
         idx_rain = PRECIP_TARGET_IDX
+
+        # 1-day forecast comparison: ML horizon_idx=0 (1d lead) vs Open-Meteo previous_day1
+        target_dates_1d = (pd.to_datetime(te["origin_dates"]) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        rec_1d = []
         for k, td in enumerate(target_dates_1d):
             if not td.startswith("2025-"):
                 continue
             for n_i, did in enumerate(district_ids):
-                pred_records.append({
-                    "date": td,
-                    "district_id": did,
+                rec_1d.append({
+                    "date": td, "district_id": did,
                     "obs_tmax": float(Y_te_raw[k, n_i, 0, idx_tmax]),
                     "obs_rain": float(Y_te_raw[k, n_i, 0, idx_rain]),
                     "stgnn_tmax": float(predictions_raw["ST-GNN+LSTM"][k, n_i, 0, idx_tmax]),
                     "stgnn_rain": float(predictions_raw["ST-GNN+LSTM"][k, n_i, 0, idx_rain]),
                     "lstm_tmax": float(predictions_raw["ClimateLSTM"][k, n_i, 0, idx_tmax]),
                     "lstm_rain": float(predictions_raw["ClimateLSTM"][k, n_i, 0, idx_rain]),
+                    "xgb_tmax": float(predictions_raw["XGBoost"][k, n_i, 0, idx_tmax]),
                 })
-        if pred_records:
-            m_nwp = pd.DataFrame(pred_records).merge(nwp_df, on=["district_id", "date"], how="inner")
-            if not m_nwp.empty:
+
+        # 3-day forecast comparison: ML horizon_idx=1 (3d lead) vs Open-Meteo previous_day3
+        target_dates_3d = (pd.to_datetime(te["origin_dates"]) + pd.Timedelta(days=3)).strftime("%Y-%m-%d")
+        rec_3d = []
+        for k, td in enumerate(target_dates_3d):
+            if not td.startswith("2025-"):
+                continue
+            for n_i, did in enumerate(district_ids):
+                rec_3d.append({
+                    "date": td, "district_id": did,
+                    "obs_tmax": float(Y_te_raw[k, n_i, 1, idx_tmax]),
+                    "obs_rain": float(Y_te_raw[k, n_i, 1, idx_rain]),
+                    "stgnn_tmax": float(predictions_raw["ST-GNN+LSTM"][k, n_i, 1, idx_tmax]),
+                    "stgnn_rain": float(predictions_raw["ST-GNN+LSTM"][k, n_i, 1, idx_rain]),
+                    "lstm_tmax": float(predictions_raw["ClimateLSTM"][k, n_i, 1, idx_tmax]),
+                    "lstm_rain": float(predictions_raw["ClimateLSTM"][k, n_i, 1, idx_rain]),
+                    "xgb_tmax": float(predictions_raw["XGBoost"][k, n_i, 1, idx_tmax]),
+                })
+
+        if rec_1d and rec_3d:
+            m1 = pd.DataFrame(rec_1d).merge(nwp_df, on=["district_id", "date"], how="inner").dropna(subset=["nwp_tmax_prev1d", "nwp_rain_prev1d"])
+            m3 = pd.DataFrame(rec_3d).merge(nwp_df, on=["district_id", "date"], how="inner").dropna(subset=["nwp_tmax_prev3d", "nwp_rain_prev3d"])
+            if not m1.empty and not m3.empty:
                 nwp_comparison = {
                     "year": 2025,
-                    "n_matched_samples": int(len(m_nwp)),
-                    "nwp_tmax_mae": round(float(np.abs(m_nwp["nwp_temp_max"] - m_nwp["obs_tmax"]).mean()), 3),
-                    "stgnn_tmax_mae": round(float(np.abs(m_nwp["stgnn_tmax"] - m_nwp["obs_tmax"]).mean()), 3),
-                    "lstm_tmax_mae": round(float(np.abs(m_nwp["lstm_tmax"] - m_nwp["obs_tmax"]).mean()), 3),
-                    "nwp_rain_mae": round(float(np.abs(m_nwp["nwp_rain_sum"] - m_nwp["obs_rain"]).mean()), 3),
-                    "stgnn_rain_mae": round(float(np.abs(m_nwp["stgnn_rain"] - m_nwp["obs_rain"]).mean()), 3),
-                    "lstm_rain_mae": round(float(np.abs(m_nwp["lstm_rain"] - m_nwp["obs_rain"]).mean()), 3),
+                    "protocol": "Fair Lead Comparison: ML 1d/3d lead vs Open-Meteo Previous-Runs previous_day1/previous_day3",
+                    "lead_1d": {
+                        "n_matched_samples": int(len(m1)),
+                        "nwp_prev1d_tmax_mae": round(float(np.abs(m1["nwp_tmax_prev1d"] - m1["obs_tmax"]).mean()), 3),
+                        "stgnn_1d_tmax_mae": round(float(np.abs(m1["stgnn_tmax"] - m1["obs_tmax"]).mean()), 3),
+                        "lstm_1d_tmax_mae": round(float(np.abs(m1["lstm_tmax"] - m1["obs_tmax"]).mean()), 3),
+                        "xgb_1d_tmax_mae": round(float(np.abs(m1["xgb_tmax"] - m1["obs_tmax"]).mean()), 3),
+                        "nwp_prev1d_rain_mae": round(float(np.abs(m1["nwp_rain_prev1d"] - m1["obs_rain"]).mean()), 3),
+                        "stgnn_1d_rain_mae": round(float(np.abs(m1["stgnn_rain"] - m1["obs_rain"]).mean()), 3),
+                        "lstm_1d_rain_mae": round(float(np.abs(m1["lstm_rain"] - m1["obs_rain"]).mean()), 3),
+                    },
+                    "lead_3d": {
+                        "n_matched_samples": int(len(m3)),
+                        "nwp_prev3d_tmax_mae": round(float(np.abs(m3["nwp_tmax_prev3d"] - m3["obs_tmax"]).mean()), 3),
+                        "stgnn_3d_tmax_mae": round(float(np.abs(m3["stgnn_tmax"] - m3["obs_tmax"]).mean()), 3),
+                        "lstm_3d_tmax_mae": round(float(np.abs(m3["lstm_tmax"] - m3["obs_tmax"]).mean()), 3),
+                        "xgb_3d_tmax_mae": round(float(np.abs(m3["xgb_tmax"] - m3["obs_tmax"]).mean()), 3),
+                        "nwp_prev3d_rain_mae": round(float(np.abs(m3["nwp_rain_prev3d"] - m3["obs_rain"]).mean()), 3),
+                        "stgnn_3d_rain_mae": round(float(np.abs(m3["stgnn_rain"] - m3["obs_rain"]).mean()), 3),
+                        "lstm_3d_rain_mae": round(float(np.abs(m3["lstm_rain"] - m3["obs_rain"]).mean()), 3),
+                    },
                 }
 
     # =========================================================================
     # EXPERIMENT 3: Spatial Generalization (6 Geographically Held-Out Districts)
+    # Protocol: Dynamic inputs of the 6 held-out nodes are masked (0.0) at inference
+    # to simulate unmonitored / sensor-outage stations while neighbors remain observed.
     # =========================================================================
     exp3_csv = RESULTS_DIR / "exp3_spatial_generalization.csv"
     idx_tmax = TARGETS.index("temperature_2m_max")
     idx_tmean = TARGETS.index("temperature_2m_mean")
     idx_rain = PRECIP_TARGET_IDX
 
-    if exp3_csv.exists():
-        spatial_gen_rows = pd.read_csv(exp3_csv).to_dict(orient="records")
-    else:
-        held_out_ids = ["surguja", "jashpur", "durg", "raigarh", "bastar", "bijapur"]
-        node_mask_train = np.array([did not in held_out_ids for did in district_ids], dtype=bool)
-        held_out_indices = [i for i, did in enumerate(district_ids) if did in held_out_ids]
+    held_out_ids = ["surguja", "jashpur", "durg", "raigarh", "bastar", "bijapur"]
+    node_mask_train = np.array([did not in held_out_ids for did in district_ids], dtype=bool)
+    held_out_indices = [i for i, did in enumerate(district_ids) if did in held_out_ids]
 
-        stgnn_spatial_holdout = STGNNLSTM(
-            input_size=F_dyn, static_size=graph["static_features"].shape[1],
-            hidden_size=96, lstm_layers=2, num_heads=4, num_horizons=H, output_size=D,
-            dropout=0.2, use_spatial_graph=True, use_gat=True,
-        )
-        _train_stgnn_model(
-            stgnn_spatial_holdout, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
-            graph["static_features"], graph["adj_norm"], epochs=22, node_mask_train=node_mask_train,
-        )
-        X_te_zero_heldout = te["X_scaled"].copy()
-        X_te_zero_heldout[:, held_out_indices, :, :] = 0.0
-        q_ho_stgnn_sc, _ = _predict_stgnn(
-            stgnn_spatial_holdout, X_te_zero_heldout, graph["static_features"], graph["adj_norm"]
-        )
-        y_ho_stgnn_raw = _inverse_targets(q_ho_stgnn_sc[..., 1], ds.target_scaler)
+    stgnn_spatial_holdout = STGNNLSTM(
+        input_size=F_dyn, static_size=graph["static_features"].shape[1],
+        hidden_size=96, lstm_layers=2, num_heads=4, num_horizons=H, output_size=D,
+        dropout=0.2, use_spatial_graph=True, use_gat=True,
+    )
+    _train_stgnn_model(
+        stgnn_spatial_holdout, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
+        graph["static_features"], graph["adj_norm"], epochs=22, node_mask_train=node_mask_train,
+    )
+    X_te_zero_heldout = te["X_scaled"].copy()
+    X_te_zero_heldout[:, held_out_indices, :, :] = 0.0
+    q_ho_stgnn_sc, _ = _predict_stgnn(
+        stgnn_spatial_holdout, X_te_zero_heldout, graph["static_features"], graph["adj_norm"]
+    )
+    y_ho_stgnn_raw = _inverse_targets(q_ho_stgnn_sc[..., 1], ds.target_scaler)
 
-        lstm_spatial_holdout = STGNNLSTM(
-            input_size=F_dyn, static_size=graph["static_features"].shape[1],
-            hidden_size=96, lstm_layers=2, num_horizons=H, output_size=D,
-            dropout=0.2, use_spatial_graph=False, use_gat=False,
-        )
-        _train_stgnn_model(
-            lstm_spatial_holdout, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
-            graph["static_features"], graph["adj_norm"], epochs=22, node_mask_train=node_mask_train,
-        )
-        q_ho_lstm_sc, _ = _predict_stgnn(
-            lstm_spatial_holdout, X_te_zero_heldout, graph["static_features"], graph["adj_norm"]
-        )
-        y_ho_lstm_raw = _inverse_targets(q_ho_lstm_sc[..., 1], ds.target_scaler)
+    lstm_spatial_holdout = STGNNLSTM(
+        input_size=F_dyn, static_size=graph["static_features"].shape[1],
+        hidden_size=96, lstm_layers=2, num_horizons=H, output_size=D,
+        dropout=0.2, use_spatial_graph=False, use_gat=False,
+    )
+    _train_stgnn_model(
+        lstm_spatial_holdout, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
+        graph["static_features"], graph["adj_norm"], epochs=22, node_mask_train=node_mask_train,
+    )
+    q_ho_lstm_sc, _ = _predict_stgnn(
+        lstm_spatial_holdout, X_te_zero_heldout, graph["static_features"], graph["adj_norm"]
+    )
+    y_ho_lstm_raw = _inverse_targets(q_ho_lstm_sc[..., 1], ds.target_scaler)
 
-        spatial_gen_rows = []
-        for idx in held_out_indices:
-            did = district_ids[idx]
-            for mlabel, ypred in (("ST-GNN+LSTM (Spatial Transfer)", y_ho_stgnn_raw), ("LSTM (No Spatial Graph)", y_ho_lstm_raw)):
-                tm_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_tmax], ypred[:, idx, :, idx_tmax])
-                tmean_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_tmean], ypred[:, idx, :, idx_tmean])
-                rn_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_rain], ypred[:, idx, :, idx_rain])
-                spatial_gen_rows.append({
-                    "district_id": did,
-                    "model": mlabel,
-                    "tmax_mae": tm_m["mae"],
-                    "tmax_rmse": tm_m["rmse"],
-                    "tmean_mae": tmean_m["mae"],
-                    "rain_mae": rn_m["mae"],
-                    "rain_rmse": rn_m["rmse"],
-                })
-        pd.DataFrame(spatial_gen_rows).to_csv(exp3_csv, index=False)
+    spatial_gen_rows = []
+    for idx in held_out_indices:
+        did = district_ids[idx]
+        for mlabel, ypred in (("ST-GNN+LSTM (Spatial Transfer)", y_ho_stgnn_raw), ("LSTM (No Spatial Graph)", y_ho_lstm_raw)):
+            tm_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_tmax], ypred[:, idx, :, idx_tmax])
+            tmean_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_tmean], ypred[:, idx, :, idx_tmean])
+            rn_m = _compute_regression_metrics(Y_te_raw[:, idx, :, idx_rain], ypred[:, idx, :, idx_rain])
+            spatial_gen_rows.append({
+                "district_id": did,
+                "model": mlabel,
+                "tmax_mae": tm_m["mae"],
+                "tmax_rmse": tm_m["rmse"],
+                "tmean_mae": tmean_m["mae"],
+                "rain_mae": rn_m["mae"],
+                "rain_rmse": rn_m["rmse"],
+            })
+    pd.DataFrame(spatial_gen_rows).to_csv(exp3_csv, index=False)
 
     # =========================================================================
-    # EXPERIMENT 4: Causal Digital Twin Data Assimilation (EnKF)
+    # EXPERIMENT 4: Causal Digital Twin Data Assimilation (EnKF vs Rolling Bias Correction Baseline)
+    # Strictly causal: update at origin date k uses only observations <= origin date k.
     # =========================================================================
     enkf = LocalizedEnKF(dist_km=graph["dist_km"], n_vars=D, cutoff_km=180.0, seed=SEED)
     target_feat_indices = TARGET_IN_FEATURE_IDX
 
     X_no_assim = te["X_scaled"][1:].copy()
+    X_bias_corr = te["X_scaled"][1:].copy()
     X_with_assim = te["X_scaled"][1:].copy()
     Y_assim_true = te["Y_raw"][1:]
 
-    prior_q_raw = q_stgnn_te_cal[:-1, :, 0, :, :]
+    prior_q_raw = q_stgnn_te_cal[:-1, :, 0, :, :]  # 1-day forecast issued at k-1 for date k
     prior_mean_raw = prior_q_raw[..., 1]
     prior_spread_raw = np.maximum(0.05, (prior_q_raw[..., 2] - prior_q_raw[..., 0]) / 2.563)
-    obs_origin_raw = te["Y_raw"][:-1, :, 0, :]
+    obs_origin_raw = te["Y_raw"][:-1, :, 0, :]     # observation realized at date k
 
     ana_states_raw = np.zeros_like(prior_mean_raw)
+    bias_corr_states_raw = np.zeros_like(prior_mean_raw)
+    running_ema_bias = np.zeros((N, D), dtype=np.float32)  # Causal 14-day EMA bias baseline
+
     bg_rmse_list, ana_rmse_list = [], []
     for k in range(len(prior_mean_raw)):
         ens_bg = generate_background_ensemble(
@@ -692,48 +791,81 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
         )
         res_k = enkf.assimilate(ens_bg, obs_origin_raw[k])
         ana_states_raw[k] = res_k["analysis_mean"]
+
+        # Causal bias correction baseline: blend 0.6*obs + 0.4*(prior + past_ema_bias) then update EMA bias from obs_k
+        bias_adjusted_prior = np.clip(prior_mean_raw[k] + running_ema_bias, -10.0, 60.0)
+        bias_adjusted_prior[:, PRECIP_TARGET_IDX] = np.maximum(0.0, bias_adjusted_prior[:, PRECIP_TARGET_IDX])
+        bias_adjusted_prior[:, SOIL_TARGET_IDX] = np.clip(bias_adjusted_prior[:, SOIL_TARGET_IDX], 0.02, 0.70)
+        bias_corr_states_raw[k] = bias_adjusted_prior
+        running_ema_bias = 0.85 * running_ema_bias + 0.15 * (obs_origin_raw[k] - prior_mean_raw[k])
+
         bg_rmse_list.append(float(np.sqrt(np.mean((res_k["background_mean"][:, 0] - obs_origin_raw[k, :, 0]) ** 2))))
         ana_rmse_list.append(float(np.sqrt(np.mean((res_k["analysis_mean"][:, 0] - obs_origin_raw[k, :, 0]) ** 2))))
 
     prior_mean_sc = ds.target_scaler.transform(prior_mean_raw.reshape(-1, D)).reshape(len(prior_mean_raw), N, D)
+    bc_mean_sc = ds.target_scaler.transform(bias_corr_states_raw.reshape(-1, D)).reshape(len(bias_corr_states_raw), N, D)
     ana_mean_sc = ds.target_scaler.transform(ana_states_raw.reshape(-1, D)).reshape(len(ana_states_raw), N, D)
 
     for j_t, f_idx in enumerate(target_feat_indices):
         X_no_assim[:, :, -1, f_idx] = prior_mean_sc[:, :, j_t]
+        X_bias_corr[:, :, -1, f_idx] = bc_mean_sc[:, :, j_t]
         X_with_assim[:, :, -1, f_idx] = ana_mean_sc[:, :, j_t]
 
     q_no_assim_sc, _ = _predict_stgnn(stgnn_model, X_no_assim, graph["static_features"], graph["adj_norm"])
+    q_bc_sc, _ = _predict_stgnn(stgnn_model, X_bias_corr, graph["static_features"], graph["adj_norm"])
     q_with_assim_sc, _ = _predict_stgnn(stgnn_model, X_with_assim, graph["static_features"], graph["adj_norm"])
     y_no_assim_raw = _inverse_targets(q_no_assim_sc[..., 1], ds.target_scaler)
+    y_bc_raw = _inverse_targets(q_bc_sc[..., 1], ds.target_scaler)
     y_with_assim_raw = _inverse_targets(q_with_assim_sc[..., 1], ds.target_scaler)
 
     assim_horizon_rows = []
     for h_i, h_d in enumerate(HORIZONS):
         m_before = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_tmax], y_no_assim_raw[:, :, h_i, idx_tmax])
+        m_bc = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_tmax], y_bc_raw[:, :, h_i, idx_tmax])
         m_after = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_tmax], y_with_assim_raw[:, :, h_i, idx_tmax])
         r_before = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_rain], y_no_assim_raw[:, :, h_i, idx_rain])
+        r_bc = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_rain], y_bc_raw[:, :, h_i, idx_rain])
         r_after = _compute_regression_metrics(Y_assim_true[:, :, h_i, idx_rain], y_with_assim_raw[:, :, h_i, idx_rain])
         sm_before = _compute_regression_metrics(Y_assim_true[:, :, h_i, SOIL_TARGET_IDX], y_no_assim_raw[:, :, h_i, SOIL_TARGET_IDX])
+        sm_bc = _compute_regression_metrics(Y_assim_true[:, :, h_i, SOIL_TARGET_IDX], y_bc_raw[:, :, h_i, SOIL_TARGET_IDX])
         sm_after = _compute_regression_metrics(Y_assim_true[:, :, h_i, SOIL_TARGET_IDX], y_with_assim_raw[:, :, h_i, SOIL_TARGET_IDX])
+
+        # Paired 95% CI on daily district-mean Tmax MAE reduction (EnKF vs No-Assim & EnKF vs Bias-Corr)
+        daily_err_before = np.abs(y_no_assim_raw[:, :, h_i, idx_tmax] - Y_assim_true[:, :, h_i, idx_tmax]).mean(axis=1)
+        daily_err_bc = np.abs(y_bc_raw[:, :, h_i, idx_tmax] - Y_assim_true[:, :, h_i, idx_tmax]).mean(axis=1)
+        daily_err_after = np.abs(y_with_assim_raw[:, :, h_i, idx_tmax] - Y_assim_true[:, :, h_i, idx_tmax]).mean(axis=1)
+        diff_vs_no = daily_err_before - daily_err_after
+        diff_vs_bc = daily_err_bc - daily_err_after
+        ci95_vs_no = 1.96 * float(np.std(diff_vs_no, ddof=1) / np.sqrt(len(diff_vs_no)))
+        ci95_vs_bc = 1.96 * float(np.std(diff_vs_bc, ddof=1) / np.sqrt(len(diff_vs_bc)))
+
         assim_horizon_rows.append({
             "horizon_days": h_d,
             "tmax_mae_before": m_before["mae"],
+            "tmax_mae_bias_corr": m_bc["mae"],
             "tmax_mae_after_enkf": m_after["mae"],
             "tmax_mae_reduction_pct": round(100.0 * (m_before["mae"] - m_after["mae"]) / max(m_before["mae"], 1e-6), 2),
+            "tmax_mae_diff_vs_no_ci95": round(ci95_vs_no, 4),
+            "tmax_mae_diff_vs_bc_mean": round(float(np.mean(diff_vs_bc)), 4),
+            "tmax_mae_diff_vs_bc_ci95": round(ci95_vs_bc, 4),
             "rain_mae_before": r_before["mae"],
+            "rain_mae_bias_corr": r_bc["mae"],
             "rain_mae_after_enkf": r_after["mae"],
             "rain_mae_reduction_pct": round(100.0 * (r_before["mae"] - r_after["mae"]) / max(r_before["mae"], 1e-6), 2),
             "sm_mae_before": sm_before["mae"],
+            "sm_mae_bias_corr": sm_bc["mae"],
             "sm_mae_after_enkf": sm_after["mae"],
         })
 
     assim_district_rows = []
     for n_i, did in enumerate(district_ids):
         mb = _compute_regression_metrics(Y_assim_true[:, n_i, :, idx_tmax], y_no_assim_raw[:, n_i, :, idx_tmax])
+        mbc = _compute_regression_metrics(Y_assim_true[:, n_i, :, idx_tmax], y_bc_raw[:, n_i, :, idx_tmax])
         ma = _compute_regression_metrics(Y_assim_true[:, n_i, :, idx_tmax], y_with_assim_raw[:, n_i, :, idx_tmax])
         assim_district_rows.append({
             "district_id": did,
             "tmax_mae_before": mb["mae"],
+            "tmax_mae_bias_corr": mbc["mae"],
             "tmax_mae_after_enkf": ma["mae"],
             "improvement_pct": round(100.0 * (mb["mae"] - ma["mae"]) / max(mb["mae"], 1e-6), 2),
         })
@@ -743,51 +875,94 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
 
     # =========================================================================
     # EXPERIMENT 5: Historical Extreme Climate Event Detection
+    # Strictly separates Official IMD Heatwave from Heat Excess Event, plus
+    # Agricultural Drought & Compound Heat-Drought, and saves district-wise CSV.
     # =========================================================================
-    risk_engine = RegionalClimatologyRiskEngine().fit(df_fused, train_end="2022-12-31")
+    risk_engine = RegionalClimatologyRiskEngine().fit(df_fused, train_end="2022-06-30")
     df_risk = risk_engine.evaluate_dataframe(df_fused)
     df_risk["date_str"] = pd.to_datetime(df_risk["date"]).dt.strftime("%Y-%m-%d")
 
     risk_dict = {
-        (str(r.district_id), str(r.date_str)): (bool(r.heat_excess_event), bool(r.ag_drought), float(r.vegetation_z))
-        for r in df_risk[["district_id", "date_str", "heat_excess_event", "ag_drought", "vegetation_z"]].itertuples(index=False)
+        (str(r.district_id), str(r.date_str)): (
+            bool(r.imd_heatwave),
+            bool(r.heat_excess_event),
+            bool(r.ag_drought),
+            bool(r.compound_drought_heat),
+            float(r.vegetation_z),
+            float(r.spi_30),
+        )
+        for r in df_risk[
+            ["district_id", "date_str", "imd_heatwave", "heat_excess_event", "ag_drought", "compound_drought_heat", "vegetation_z", "spi_30"]
+        ].itertuples(index=False)
     }
+
     extreme_eval_rows = []
+    extreme_district_acc: dict[tuple[str, str, str], list[list[bool]]] = {}
     for h_i, h_d in enumerate(HORIZONS):
         t_dates = (pd.to_datetime(te["origin_dates"]) + pd.Timedelta(days=h_d)).strftime("%Y-%m-%d")
-        obs_hw_list, pred_hw_stgnn, pred_hw_lstm = [], [], []
+        obs_imd_list, pred_imd_stgnn, pred_imd_lstm = [], [], []
+        obs_hx_list, pred_hx_stgnn, pred_hx_lstm = [], [], []
         obs_ag_list, pred_ag_stgnn, pred_ag_lstm = [], [], []
+        obs_cmp_list, pred_cmp_stgnn, pred_cmp_lstm = [], [], []
+
         for k, td in enumerate(t_dates):
             wk = int(np.clip((pd.Timestamp(str(td)).dayofyear - 1) // 7, 0, 52))
             for n_i, did in enumerate(district_ids):
                 r_tup = risk_dict.get((did, td))
                 if r_tup is None:
                     continue
-                obs_hw, obs_ag, veg_z_obs = r_tup
-                tmax_norm, _, _ = risk_engine.tmax_stats.get((did, wk), (32.0, 2.5, 36.0))
+                obs_imd, obs_hx, obs_ag, obs_cmp, veg_z_obs, spi30_obs = r_tup
+                tmax_norm, tmax_std, tmax_p90 = risk_engine.tmax_stats.get((did, wk), (32.0, 2.5, 36.0))
                 sm_m, sm_s = risk_engine.sm_stats.get((did, wk), (0.25, 0.06))
                 elev = float(graph["elevations_m"].get(did, 320.0))
                 thresh = 30.0 if elev >= 500.0 else 40.0
 
-                obs_hw_list.append(obs_hw)
+                obs_imd_list.append(obs_imd)
+                obs_hx_list.append(obs_hx)
                 obs_ag_list.append(obs_ag)
+                obs_cmp_list.append(obs_cmp)
 
-                for ysrc, hw_acc, ag_acc in (
-                    (predictions_raw["ST-GNN+LSTM"], pred_hw_stgnn, pred_ag_stgnn),
-                    (predictions_raw["ClimateLSTM"], pred_hw_lstm, pred_ag_lstm),
+                for mname, ysrc, imd_acc, hx_acc, ag_acc, cmp_acc in (
+                    ("ST-GNN+LSTM", predictions_raw["ST-GNN+LSTM"], pred_imd_stgnn, pred_hx_stgnn, pred_ag_stgnn, pred_cmp_stgnn),
+                    ("ClimateLSTM", predictions_raw["ClimateLSTM"], pred_imd_lstm, pred_hx_lstm, pred_ag_lstm, pred_cmp_lstm),
                 ):
                     ptmax = float(ysrc[k, n_i, h_i, idx_tmax])
                     psm = float(ysrc[k, n_i, h_i, SOIL_TARGET_IDX])
                     panom = ptmax - tmax_norm
-                    is_hw = ((ptmax >= thresh) and (panom >= 4.5)) or (elev < 500.0 and ptmax >= 45.0) or (panom >= 3.5 and ptmax >= tmax_norm + 2.5)
-                    hw_acc.append(bool(is_hw))
+                    is_imd = ((ptmax >= thresh) and (panom >= 4.5)) or (elev < 500.0 and ptmax >= 45.0)
+                    is_hx = is_imd or ((ptmax >= tmax_p90) and (panom >= 3.5))
                     sm_z_pred = (psm - sm_m) / sm_s
                     ag_idx_pred = -0.65 * sm_z_pred - 0.35 * veg_z_obs
-                    ag_acc.append(bool(ag_idx_pred >= 1.0))
+                    is_ag = ag_idx_pred >= 1.0
+
+                    s_heat = float(np.clip((panom / max(tmax_std, 1.0)) / 2.5, 0.0, 1.0)) * (1.0 if ptmax >= 32.0 else 0.35)
+                    s_rain = float(np.clip(-spi30_obs / 2.0, 0.0, 1.0))
+                    s_soil = float(np.clip(-sm_z_pred / 2.0, 0.0, 1.0))
+                    s_veg = float(np.clip(-veg_z_obs / 2.0, 0.0, 1.0))
+                    is_cmp = (100.0 * (0.35 * s_heat + 0.25 * s_rain + 0.25 * s_soil + 0.15 * s_veg)) >= 55.0
+
+                    imd_acc.append(bool(is_imd))
+                    hx_acc.append(bool(is_hx))
+                    ag_acc.append(bool(is_ag))
+                    cmp_acc.append(bool(is_cmp))
+
+                    for ev_lbl, ob_v, pr_v in (
+                        ("Official_IMD_Heatwave", obs_imd, is_imd),
+                        ("Heat_Excess_Event", obs_hx, is_hx),
+                        ("Agricultural_Drought", obs_ag, is_ag),
+                        ("Compound_Heat_Drought", obs_cmp, is_cmp),
+                    ):
+                        key_d = (ev_lbl, did, mname)
+                        if key_d not in extreme_district_acc:
+                            extreme_district_acc[key_d] = [[], []]
+                        extreme_district_acc[key_d][0].append(bool(ob_v))
+                        extreme_district_acc[key_d][1].append(bool(pr_v))
 
         for ev_name, obs_b, pred_s, pred_l in (
-            ("Heat_Excess_Event", obs_hw_list, pred_hw_stgnn, pred_hw_lstm),
+            ("Official_IMD_Heatwave", obs_imd_list, pred_imd_stgnn, pred_imd_lstm),
+            ("Heat_Excess_Event", obs_hx_list, pred_hx_stgnn, pred_hx_lstm),
             ("Agricultural_Drought", obs_ag_list, pred_ag_stgnn, pred_ag_lstm),
+            ("Compound_Heat_Drought", obs_cmp_list, pred_cmp_stgnn, pred_cmp_lstm),
         ):
             m_s = compute_event_detection_metrics(obs_b, pred_s)
             m_l = compute_event_detection_metrics(obs_b, pred_l)
@@ -795,6 +970,12 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
             extreme_eval_rows.append({"event_type": ev_name, "horizon_days": h_d, "model": "ClimateLSTM", **m_l})
 
     pd.DataFrame(extreme_eval_rows).to_csv(RESULTS_DIR / "exp5_extreme_events.csv", index=False)
+
+    extreme_dist_rows = []
+    for (ev_lbl, did, mname), (obs_vec, pred_vec) in sorted(extreme_district_acc.items()):
+        md = compute_event_detection_metrics(obs_vec, pred_vec)
+        extreme_dist_rows.append({"event_type": ev_lbl, "district_id": did, "model": mname, **md})
+    pd.DataFrame(extreme_dist_rows).to_csv(RESULTS_DIR / "exp5_extreme_events_districts.csv", index=False)
 
     # =========================================================================
     # EXPERIMENT 6: Ablation Study (Architecture + Feature Groups + Explainability)
@@ -805,14 +986,10 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
         hidden_size=96, lstm_layers=2, num_horizons=H, output_size=D,
         dropout=0.2, use_spatial_graph=True, use_gat=False,
     )
-    if gcn_ckpt.exists():
-        gcn_model.load_state_dict(torch.load(gcn_ckpt, map_location="cpu", weights_only=True))
-    else:
-        _train_stgnn_model(
-            gcn_model, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
-            graph["static_features"], graph["adj_norm"], epochs=24,
-            ckpt_path=gcn_ckpt,
-        )
+    _train_stgnn_model(
+        gcn_model, tr["X_scaled"], tr["Y_scaled"], va["X_scaled"], va["Y_scaled"],
+        graph["static_features"], graph["adj_norm"], epochs=24, ckpt_path=gcn_ckpt,
+    )
     q_gcn_sc, _ = _predict_stgnn(gcn_model, te["X_scaled"], graph["static_features"], graph["adj_norm"])
     y_gcn_raw = _inverse_targets(q_gcn_sc[..., 1], ds.target_scaler)
 
@@ -835,7 +1012,7 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
         stgnn_model, te["X_scaled"], te["origin_dates"],
         graph["static_features"], graph["adj_norm"], ds.target_scaler,
     )
-    xgb_shap = compute_xgboost_shap_summary(xgb, X_te_flat)
+    xgb_shap = compute_xgboost_shap_summary(xgb_primary, X_te_flat)
     feat_ablation = run_feature_group_ablation(
         stgnn_model, te["X_scaled"], Y_te_raw,
         graph["static_features"], graph["adj_norm"], ds.target_scaler,
@@ -867,12 +1044,14 @@ def run_all_experiments(fetch_modis_if_missing: bool = False) -> dict[str, Any]:
     master_results = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "seed": SEED,
+        "multiseed_seeds": SEEDS,
         "runtime_seconds": round(time.time() - t_start, 2),
         "split_metadata": ds.split_metadata,
         "qc_summary": qc_report,
         "imd_2025_validation": imd_val,
         "nwp_2025_comparison": nwp_comparison,
         "exp1_model_comparison": model_summaries,
+        "exp1_multiseed_summary": ms_summary_rows,
         "exp2_horizon_comparison": horizon_rows_all,
         "exp3_spatial_generalization": spatial_gen_rows,
         "exp4_assimilation_horizons": assim_horizon_rows,

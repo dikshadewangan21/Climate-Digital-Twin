@@ -77,13 +77,19 @@ class ChronologicalDataset:
 
 def prepare_chronological_dataset(
     df: pd.DataFrame,
-    train_end: str = "2022-12-31",
-    val_end: str = "2024-06-30",
+    train_end: str = "2022-06-30",
+    val_end: str = "2023-06-30",
+    calib_end: str = "2024-06-30",
     seq_len: int = SEQ_LEN,
     horizons: list[int] = HORIZONS,
 ) -> ChronologicalDataset:
     """
-    Build synchronized 33-district spatio-temporal datasets with zero temporal or scaler leakage.
+    Build synchronized 33-district spatio-temporal datasets with ZERO temporal,
+    scaler, or calibration-validation leakage across four disjoint splits:
+      - train:  origin >= 2016-09-19, max_target(+7d) <= 2022-06-30
+      - val:    origin >  2022-06-30, max_target(+7d) <= 2023-06-30 (early stopping ONLY)
+      - calib:  origin >  2023-06-30, max_target(+7d) <= 2024-06-30 (CQR calibration ONLY)
+      - test:   origin >  2024-06-30, max_target(+7d) <= 2026-09-13 (final evaluation ONLY)
     """
     graph = build_district_graph()
     district_ids = graph["district_ids"]
@@ -94,7 +100,6 @@ def prepare_chronological_dataset(
     work["date"] = pd.to_datetime(work["date"]).dt.strftime("%Y-%m-%d")
     work = work[work["district_id"].isin(district_ids)].copy()
 
-    # Ensure common contiguous calendar across all 33 districts
     pivot_dates = sorted(work["date"].unique())
     full_idx = pd.MultiIndex.from_product([district_ids, pivot_dates], names=["district_id", "date"])
     work = work.set_index(["district_id", "date"]).reindex(full_idx).reset_index()
@@ -111,9 +116,6 @@ def prepare_chronological_dataset(
     feature_scaler = StandardScaler().fit(work.loc[train_mask, DYN_FEATURES].values.astype(np.float32))
     target_scaler = StandardScaler().fit(work.loc[train_mask, TARGETS].values.astype(np.float32))
 
-    # Reshape into aligned daily cubes: (T_total, N=33, F)
-    work = work.sort_values(["date", "district_id"])
-    # Reorder district axis strictly to `district_ids`
     d_order = {did: i for i, did in enumerate(district_ids)}
     work["_d_ord"] = work["district_id"].map(d_order)
     work = work.sort_values(["date", "_d_ord"]).reset_index(drop=True)
@@ -134,20 +136,23 @@ def prepare_chronological_dataset(
     dates_dt = pd.to_datetime(pivot_dates)
     doys = dates_dt.dayofyear.values.astype(np.int32)
 
-    # Build sliding samples indexed by origin day `t` (window [t - seq_len + 1 .. t], targets [t + h])
     valid_t = list(range(seq_len - 1, n_days - max_h))
-
-    split_buckets: dict[str, list[int]] = {"train": [], "val": [], "test": []}
+    split_buckets: dict[str, list[int]] = {"train": [], "val": [], "calib": [], "test": []}
+    embargoed_count = 0
     for t in valid_t:
         origin_date = pivot_dates[t]
+        min_window_date = pivot_dates[t - seq_len + 1]
         max_target_date = pivot_dates[t + max_h]
         if max_target_date <= train_end:
             split_buckets["train"].append(t)
-        elif origin_date > train_end and max_target_date <= val_end:
+        elif min_window_date > train_end and max_target_date <= val_end:
             split_buckets["val"].append(t)
-        elif origin_date > val_end:
+        elif min_window_date > val_end and max_target_date <= calib_end:
+            split_buckets["calib"].append(t)
+        elif min_window_date > calib_end:
             split_buckets["test"].append(t)
-        # Boundary days whose +7d horizon crosses split boundary are embargoed cleanly!
+        else:
+            embargoed_count += 1
 
     splits: dict[str, dict[str, Any]] = {}
     for sp_name, t_indices in split_buckets.items():
@@ -179,16 +184,20 @@ def prepare_chronological_dataset(
 
     split_meta = {
         "protocol_note": (
-            "Dataset spans 2016-09-13 to 2026-09-13 (10 years). Chronological split adjusted "
-            "from initial 1990-2024 template to match actual historical_chhattisgarh.csv coverage "
-            "with >=7-day embargo between Train, Validation/Calibration, and Test (which includes all of IMD 2025)."
+            "Dataset spans 2016-09-13 to 2026-09-13 (10 years). Four strictly disjoint chronological "
+            "splits with full 7-day input-window & target-horizon purge/embargo gaps separate "
+            "Training (2016-2022H1), Validation (2022H2-2023H1, early stopping only), "
+            "Conformal Calibration (2023H2-2024H1, CQR only), and Final Test (2024H2-2026, includes IMD 2025)."
         ),
         "train_origin_range": [str(splits["train"]["origin_dates"][0]), str(splits["train"]["origin_dates"][-1])],
         "val_origin_range": [str(splits["val"]["origin_dates"][0]), str(splits["val"]["origin_dates"][-1])],
+        "calib_origin_range": [str(splits["calib"]["origin_dates"][0]), str(splits["calib"]["origin_dates"][-1])],
         "test_origin_range": [str(splits["test"]["origin_dates"][0]), str(splits["test"]["origin_dates"][-1])],
         "train_days": len(splits["train"]["origin_dates"]),
         "val_days": len(splits["val"]["origin_dates"]),
+        "calib_days": len(splits["calib"]["origin_dates"]),
         "test_days": len(splits["test"]["origin_dates"]),
+        "embargoed_boundary_days": embargoed_count,
         "num_districts": n_dist,
         "seq_len": seq_len,
         "horizons": horizons,

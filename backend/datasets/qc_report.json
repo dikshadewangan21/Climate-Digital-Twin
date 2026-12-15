@@ -1,5 +1,5 @@
 {
-  "qc_timestamp_utc": "2026-12-15T18:26:46.137686+00:00",
+  "qc_timestamp_utc": "2026-12-15T19:16:21.370488+00:00",
   "initial_rows": 120549,
   "final_rows": 120549,
   "duplicates_removed": 0,
@@ -9,26 +9,52 @@
     "end": "2026-09-13",
     "expected_days": 3653
   },
+  "required_columns": [
+    "temperature_2m_mean",
+    "temperature_2m_max",
+    "temperature_2m_min",
+    "precipitation_sum",
+    "relative_humidity_2m_mean",
+    "wind_speed_10m_mean",
+    "surface_pressure_mean",
+    "cloud_cover_mean",
+    "shortwave_radiation_sum",
+    "et0_fao_evapotranspiration",
+    "soil_moisture_0_to_7cm_mean",
+    "soil_moisture_7_to_28cm_mean"
+  ],
+  "optional_columns": [
+    "uv_index_max",
+    "modis_ndvi",
+    "vci_pct",
+    "ndvi_anomaly"
+  ],
   "incomplete_districts": {},
   "spatial_outliers": 0,
   "thermal_order_corrections": 0,
   "missing_counts_before_qc": {
     "uv_index_max": 120549,
-    "modis_ndvi": 120549,
-    "vci_pct": 120549,
-    "ndvi_anomaly": 120549
+    "modis_ndvi": 108900,
+    "vci_pct": 108900,
+    "ndvi_anomaly": 108900
+  },
+  "missing_pct_before_qc": {
+    "uv_index_max": 100.0,
+    "modis_ndvi": 90.34,
+    "vci_pct": 90.34,
+    "ndvi_anomaly": 90.34
   },
   "physical_bound_outliers": {},
   "flag_distribution": {
-    "PASS": 120549
+    "PASS_CORE_ONLY": 120549
   },
   "sources": {
     "atmospheric_reanalysis": "Open-Meteo ERA5 (historical_chhattisgarh.csv)",
     "land_surface_soil": "Open-Meteo ERA5-Land (soil_moisture_0_to_7cm_mean, 7_to_28cm_mean)",
     "satellite_agro": "NASA POWER v2 (GWETTOP, GWETROOT, ALLSKY_SFC_SW_DWN)",
-    "satellite_ndvi": "Not fetched (optional; NASA POWER GWETROOT active)",
-    "independent_validation": "IMD 2025 Gridded Rainfall (0.25 deg) & Mean Temperature (1.0 deg)",
-    "nwp_archive": "Unavailable"
+    "satellite_ndvi": "MODIS MOD13Q1 v061 2025 (ORNL DAAC, 759 composites)",
+    "independent_validation": "IMD 2025 Gridded Rainfall (0.25 deg) & Daily Tmax (1.0 deg)",
+    "nwp_archive": "Open-Meteo Previous Runs API (2025 previous_day1 & previous_day3)"
   },
   "spatial_graph": {
     "num_nodes": 33,

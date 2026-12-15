@@ -1,13 +1,13 @@
 district_id,model,tmax_mae,tmax_rmse,tmean_mae,rain_mae,rain_rmse
-bastar,ST-GNN+LSTM (Spatial Transfer),2.4059,2.926,2.3157,5.2902,14.022
-bastar,LSTM (No Spatial Graph),2.9247,3.4915,2.4498,5.7036,14.486
-bijapur,ST-GNN+LSTM (Spatial Transfer),2.7372,3.5035,2.579,5.4506,15.0285
-bijapur,LSTM (No Spatial Graph),3.0939,3.9546,2.6261,5.8407,15.5226
-durg,ST-GNN+LSTM (Spatial Transfer),3.2898,4.1416,3.3664,4.5583,11.4825
-durg,LSTM (No Spatial Graph),3.7793,4.7742,3.611,4.9723,12.0259
-jashpur,ST-GNN+LSTM (Spatial Transfer),2.9733,3.7121,3.0633,5.0785,11.7105
-jashpur,LSTM (No Spatial Graph),3.483,4.2771,3.3923,5.4607,12.1645
-raigarh,ST-GNN+LSTM (Spatial Transfer),3.0395,3.8486,3.1257,6.0169,15.8297
-raigarh,LSTM (No Spatial Graph),3.4603,4.3688,3.3938,6.4396,16.3604
-surguja,ST-GNN+LSTM (Spatial Transfer),3.0828,3.8613,3.3231,5.0994,11.439
-surguja,LSTM (No Spatial Graph),3.5958,4.4573,3.6874,5.4812,11.9578
+bastar,ST-GNN+LSTM (Spatial Transfer),2.3572,2.8635,2.1626,5.3032,14.2061
+bastar,LSTM (No Spatial Graph),2.8729,3.4546,2.4506,5.6715,14.4865
+bijapur,ST-GNN+LSTM (Spatial Transfer),2.7066,3.4849,2.4744,5.4382,15.242
+bijapur,LSTM (No Spatial Graph),3.0963,4.0041,2.6561,5.7977,15.547
+durg,ST-GNN+LSTM (Spatial Transfer),3.2303,4.0696,3.2624,4.5629,11.6948
+durg,LSTM (No Spatial Graph),3.7946,4.8021,3.656,4.9658,12.0604
+jashpur,ST-GNN+LSTM (Spatial Transfer),2.92,3.617,2.8699,5.1027,11.7926
+jashpur,LSTM (No Spatial Graph),3.3975,4.196,3.364,5.4368,12.2137
+raigarh,ST-GNN+LSTM (Spatial Transfer),3.015,3.8168,3.0688,6.0253,16.0276
+raigarh,LSTM (No Spatial Graph),3.4769,4.4008,3.4769,6.4156,16.3759
+surguja,ST-GNN+LSTM (Spatial Transfer),2.9775,3.7187,3.1294,5.1093,11.5611
+surguja,LSTM (No Spatial Graph),3.5564,4.4277,3.7165,5.4362,12.002

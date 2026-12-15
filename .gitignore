@@ -51,6 +51,7 @@ backend/datasets/fused_chhattisgarh_research.csv
 backend/datasets/era5_land_soil_chhattisgarh.csv
 backend/datasets/nasa_power_chhattisgarh.csv
 backend/datasets/open_meteo_nwp_2025.csv
+backend/datasets/open_meteo_nwp_2025_fair.csv
 backend/datasets/imd_2025_districts.csv
 backend/datasets/modis_ndvi_chhattisgarh.csv
 backend/saved_models_research/xgboost_forecaster.pkl

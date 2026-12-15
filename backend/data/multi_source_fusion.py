@@ -38,7 +38,7 @@ GRAPH_DIR = BASE_DIR / "datasets" / "graph"
 def build_fused_research_dataset(
     include_modis: bool = False,
     force_refresh: bool = False,
-    train_end_date: str = "2022-12-31",
+    train_end_date: str = "2022-06-30",
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """
     Build and quality-check the multi-source 33-district research dataset.
@@ -123,9 +123,9 @@ def build_fused_research_dataset(
         "atmospheric_reanalysis": "Open-Meteo ERA5 (historical_chhattisgarh.csv)",
         "land_surface_soil": "Open-Meteo ERA5-Land (soil_moisture_0_to_7cm_mean, 7_to_28cm_mean)",
         "satellite_agro": "NASA POWER v2 (GWETTOP, GWETROOT, ALLSKY_SFC_SW_DWN)",
-        "satellite_ndvi": "MODIS MOD13Q1 v061 (ORNL DAAC)" if modis_df is not None else "Not fetched (optional; NASA POWER GWETROOT active)",
-        "independent_validation": "IMD 2025 Gridded Rainfall (0.25 deg) & Mean Temperature (1.0 deg)",
-        "nwp_archive": "Open-Meteo Previous Runs API (2025)" if nwp_2025 is not None else "Unavailable",
+        "satellite_ndvi": "MODIS MOD13Q1 v061 2025 (ORNL DAAC, 759 composites)" if modis_df is not None else "Not fetched (optional; NASA POWER GWETROOT active)",
+        "independent_validation": "IMD 2025 Gridded Rainfall (0.25 deg) & Daily Tmax (1.0 deg)",
+        "nwp_archive": "Open-Meteo Previous Runs API (2025 previous_day1 & previous_day3)" if nwp_2025 is not None else "Unavailable",
     }
     qc_report["spatial_graph"] = graph_meta["summary"]
 

@@ -109,10 +109,12 @@ def evaluate_uncertainty_metrics(
     target_names: list[str],
     horizons: list[int],
     district_ids: list[str] | None = None,
+    origin_dates: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Evaluate PICP (target ~ 0.80 for P10-P90), MPIW, Pinball Loss, and CRPS
-    overall, per target variable, per horizon, and per district.
+    overall, per target variable, per horizon, per district, per season, and
+    during extreme-weather regimes (top-decile Tmax heat & heavy rainfall >= 15 mm).
 
     y_true: (B, N, H, D)
     q_preds: (B, N, H, D, 3)
@@ -165,9 +167,62 @@ def evaluate_uncertainty_metrics(
                 "crps": compute_crps_from_quantiles(yd, qd),
             })
 
+    per_season: dict[str, Any] = {}
+    if origin_dates is not None and len(origin_dates) == len(y_true):
+        months = np.array([int(str(d)[5:7]) for d in origin_dates])
+        season_masks = {
+            "DJF_Winter": np.isin(months, [12, 1, 2]),
+            "MAM_Summer": np.isin(months, [3, 4, 5]),
+            "JJAS_Monsoon": np.isin(months, [6, 7, 8, 9]),
+            "ON_PostMonsoon": np.isin(months, [10, 11]),
+        }
+        for s_name, mask in season_masks.items():
+            if not np.any(mask):
+                continue
+            ys = y_true[mask]
+            qs = q_preds[mask]
+            per_season[s_name] = {
+                "n_days": int(np.sum(mask)),
+                "picp": round(float(np.mean((ys >= qs[..., 0]) & (ys <= qs[..., 2]))), 4),
+                "mpiw": round(float(np.mean(qs[..., 2] - qs[..., 0])), 4),
+                "crps": compute_crps_from_quantiles(ys, qs),
+            }
+
+    # Extreme-weather regime calibration (Tmax >= 40C / top-10% heat & Rain >= 15 mm)
+    extreme_regimes: dict[str, Any] = {}
+    if "temperature_2m_max" in target_names:
+        ti = target_names.index("temperature_2m_max")
+        yt_max = y_true[..., ti]
+        qt_max = q_preds[..., ti, :]
+        p90_thresh = float(np.percentile(yt_max, 90))
+        heat_mask = yt_max >= max(38.0, p90_thresh)
+        if np.any(heat_mask):
+            extreme_regimes["extreme_heat_tmax"] = {
+                "threshold_c": round(max(38.0, p90_thresh), 2),
+                "n_samples": int(np.sum(heat_mask)),
+                "picp": round(float(np.mean((yt_max[heat_mask] >= qt_max[heat_mask, 0]) & (yt_max[heat_mask] <= qt_max[heat_mask, 2]))), 4),
+                "mpiw_c": round(float(np.mean(qt_max[heat_mask, 2] - qt_max[heat_mask, 0])), 3),
+                "crps": compute_crps_from_quantiles(yt_max[heat_mask], qt_max[heat_mask]),
+            }
+    if "precipitation_sum" in target_names:
+        ri = target_names.index("precipitation_sum")
+        yr = y_true[..., ri]
+        qr = q_preds[..., ri, :]
+        rain_mask = yr >= 15.0
+        if np.any(rain_mask):
+            extreme_regimes["heavy_rain_15mm"] = {
+                "threshold_mm": 15.0,
+                "n_samples": int(np.sum(rain_mask)),
+                "picp": round(float(np.mean((yr[rain_mask] >= qr[rain_mask, 0]) & (yr[rain_mask] <= qr[rain_mask, 2]))), 4),
+                "mpiw_mm": round(float(np.mean(qr[rain_mask, 2] - qr[rain_mask, 0])), 3),
+                "crps": compute_crps_from_quantiles(yr[rain_mask], qr[rain_mask]),
+            }
+
     return {
         "overall": overall,
         "per_target": per_target,
         "per_horizon": per_horizon,
         "per_district": per_district,
+        "per_season": per_season,
+        "extreme_regimes": extreme_regimes,
     }
