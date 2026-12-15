@@ -1,0 +1,8 @@
+# Limitations
+
+1. **Temporal Span & Multi-Decadal Climatology:** Because the preserved local archive spans 10 years (`2016-09-13` to `2026-09-13`), empirical SPI-30/90 and seasonal normals are calibrated over a 6.3-year training baseline (`2016–2022`) rather than a standard 30-year WMO normal (`1991–2020`).
+2. **Reanalysis Centroids vs. In-Situ AWS Stations:** Training and live inputs rely on ERA5/ERA5-Land reanalysis and Open-Meteo NWP grids (~9–25 km) at 33 representative district centroids rather than dense automated weather station networks; urban heat islands and localized convective cells may deviate from grid-cell means.
+3. **IMD Independent Validation Coverage & Resolution:** Available local IMD `.grd` binaries cover 2025 only (`0.25°` rainfall, `1.0°` $T_{\max}$). Coarse `1.0°` ($\sim 111\,\text{km}$) temperature cells smooth topographic gradients over elevated plateau/hill districts (e.g., Jashpur, Surguja, Bastar).
+4. **Hydrological Scope:** Heavy precipitation alerts and indices are purely meteorological/pluvial threshold indicators; no 2D hydrodynamic river-routing or inundation model is coupled, so flood inundation depth/extent is not claimed.
+5. **Counterfactual Sensitivity Scenarios:** What-If perturbation simulations evaluate statistical-ML sensitivity of the trained network to coupled atmospheric/soil perturbations; they do not solve prognostic Navier-Stokes / coupled ocean-atmosphere GCM equations.
+6. **Optional Satellite NDVI Rate Limits:** ORNL DAAC MODIS MOD13Q1 REST queries are restricted to 10 composite tiles per HTTP call; agricultural drought defaults seamlessly to ERA5-Land `0–28 cm` soil moisture + NASA POWER `GWETROOT` when full multi-year MODIS caches are absent.

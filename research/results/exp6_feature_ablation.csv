@@ -1,0 +1,8 @@
+ablated_group,tmax_mae_c,tmax_rmse_c,rain_mae_mm,rain_rmse_mm,delta_tmax_mae_c,delta_rain_mae_mm
+none (full_features),1.5309,2.0204,3.9668,10.6877,0.0,0.0
+thermal,2.0624,2.6058,4.0512,10.9293,0.5315,0.0844
+precipitation_moisture,1.6784,2.225,4.1418,11.2263,0.1476,0.1751
+wind_pressure_cloud,1.6152,2.0838,3.9865,10.4497,0.0844,0.0198
+radiation_et0,1.6297,2.091,3.9686,10.7144,0.0988,0.0018
+soil_moisture_satellite,1.6857,2.1862,4.0164,10.6087,0.1548,0.0496
+calendar_seasonality,1.903,2.4637,4.6482,12.0142,0.3721,0.6814

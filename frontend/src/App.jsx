@@ -17,6 +17,9 @@ import TravelAssistantPage from './pages/TravelAssistantPage';
 import ComparePage from './pages/ComparePage';
 import AuthPage from './pages/AuthPage';
 import AboutPage from './pages/AboutPage';
+import DigitalTwinAssimilationPage from './pages/DigitalTwinAssimilationPage';
+import ClimateRiskPage from './pages/ClimateRiskPage';
+import ResearchAnalyticsPage from './pages/ResearchAnalyticsPage';
 
 // Data & Central API Services
 import { CHHATTISGARH_DISTRICTS } from './data/chhattisgarhGrid';
@@ -152,6 +155,22 @@ export function App() {
                 activeDistrict={activeDistrict}
                 setActiveDistrict={setActiveDistrict}
               />
+            )}
+
+            {activeTab === 'digital-twin' && (
+              <DigitalTwinAssimilationPage
+                districts={districts}
+                activeDistrict={activeDistrict}
+                setActiveDistrict={setActiveDistrict}
+              />
+            )}
+
+            {activeTab === 'climate-risk' && (
+              <ClimateRiskPage />
+            )}
+
+            {activeTab === 'research-analytics' && (
+              <ResearchAnalyticsPage />
             )}
 
             {activeTab === '14-day-weather' && (

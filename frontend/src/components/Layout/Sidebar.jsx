@@ -13,7 +13,10 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
-  CloudSun
+  CloudSun,
+  Activity,
+  ShieldAlert,
+  BarChart3
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
@@ -21,9 +24,12 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Live Weather Overview' },
   { id: 'district-explorer', label: 'District Explorer', icon: Compass, description: '33 Districts Directory' },
   { id: 'climate-history', label: 'Climate History', icon: History, description: 'Historical Weather Trends' },
-  { id: 'ai-prediction', label: 'AI Forecast', icon: BrainCircuit, description: 'Intelligent Weather Outlook' },
+  { id: 'ai-prediction', label: 'AI Forecast', icon: BrainCircuit, description: 'Probabilistic P10/P50/P90 Outlook' },
+  { id: 'digital-twin', label: 'Digital Twin (EnKF)', icon: Activity, description: 'State Assimilation & Sync' },
+  { id: 'climate-risk', label: 'Climate Risk', icon: ShieldAlert, description: 'Heatwave, Drought & Compound' },
+  { id: 'research-analytics', label: 'Research Analytics', icon: BarChart3, description: 'Benchmarks, Uncertainty & XAI' },
   { id: '14-day-weather', label: '14-Day Weather', icon: CalendarDays, description: 'Past 7 + Today + Next 7' },
-  { id: 'scenario-simulation', label: 'Scenario Simulation', icon: Sliders, description: 'What-If Weather Testing' },
+  { id: 'scenario-simulation', label: 'Scenario Simulation', icon: Sliders, description: 'What-If Sensitivity Testing' },
   { id: 'travel-assistant', label: 'Travel Assistant', icon: PlaneTakeoff, description: 'Trip Weather Advisory' },
   { id: 'compare-districts', label: 'Compare Districts', icon: Columns2, description: 'Cross-District Comparison' },
   { id: 'about', label: 'About Platform', icon: Info, description: 'Project Information & Sources' },

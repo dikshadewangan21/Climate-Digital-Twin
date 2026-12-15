@@ -269,6 +269,131 @@ export const simulateClimateRaw = async (districtId = 'raipur', rainChangeMm = 0
   }
 };
 
+export const getResearchOverview = async () => {
+  try {
+    const response = await apiClient.get('/api/research/overview');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Research overview unavailable' };
+  }
+};
+
+export const getResearchBenchmarks = async () => {
+  try {
+    const response = await apiClient.get('/api/research/benchmarks');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Research benchmarks unavailable' };
+  }
+};
+
+export const getResearchUncertainty = async () => {
+  try {
+    const response = await apiClient.get('/api/research/uncertainty');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Uncertainty validation unavailable' };
+  }
+};
+
+export const getResearchExplainability = async () => {
+  try {
+    const response = await apiClient.get('/api/research/explainability');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Explainability metrics unavailable' };
+  }
+};
+
+export const getDistrictExplainability = async (districtId = 'raipur', target = 'temperature_2m_max', horizonDays = 1) => {
+  try {
+    const response = await apiClient.get(`/api/research/explainability/${districtId.toLowerCase()}`, {
+      params: { target, horizon_days: horizonDays },
+    });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Local district explanation unavailable' };
+  }
+};
+
+export const getResearchGraph = async () => {
+  try {
+    const response = await apiClient.get('/api/research/graph');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Spatial graph unavailable' };
+  }
+};
+
+export const getProbabilisticForecast = async (districtId = 'raipur', model = 'st_gnn_lstm') => {
+  try {
+    const response = await apiClient.get('/api/forecast/research', {
+      params: { district: districtId.toLowerCase(), model },
+      timeout: 30000,
+    });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Probabilistic forecast unavailable' };
+  }
+};
+
+export const getDigitalTwinState = async () => {
+  try {
+    const response = await apiClient.get('/api/digital-twin/state', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Digital twin state unavailable' };
+  }
+};
+
+export const runDigitalTwinAssimilation = async () => {
+  try {
+    const response = await apiClient.post('/api/digital-twin/assimilate', {}, { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'EnKF assimilation failed' };
+  }
+};
+
+export const getAssimilationEvaluation = async () => {
+  try {
+    const response = await apiClient.get('/api/digital-twin/assimilation-eval');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Assimilation evaluation unavailable' };
+  }
+};
+
+export const getExtremeRiskEvents = async () => {
+  try {
+    const response = await apiClient.get('/api/risk/extreme-events', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Extreme risk assessment unavailable' };
+  }
+};
+
+export const runAdvancedScenario = async ({
+  presetId = null,
+  districtId = 'raipur',
+  tempDeltaC = 2.0,
+  rainDeltaPct = -20.0,
+  soilMoistureDeltaPct = -15.0,
+}) => {
+  try {
+    const response = await apiClient.post('/api/simulation/advanced', {
+      preset_id: presetId,
+      district_id: districtId,
+      temp_delta_c: tempDeltaC,
+      rain_delta_pct: rainDeltaPct,
+      soil_moisture_delta_pct: soilMoistureDeltaPct,
+    });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Advanced scenario simulation failed' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -287,6 +412,18 @@ export default {
   getClimateSummary,
   getNextDayAIPrediction,
   simulateClimateRaw,
+  getResearchOverview,
+  getResearchBenchmarks,
+  getResearchUncertainty,
+  getResearchExplainability,
+  getDistrictExplainability,
+  getResearchGraph,
+  getProbabilisticForecast,
+  getDigitalTwinState,
+  runDigitalTwinAssimilation,
+  getAssimilationEvaluation,
+  getExtremeRiskEvents,
+  runAdvancedScenario,
   API_BASE_URL,
 };
 

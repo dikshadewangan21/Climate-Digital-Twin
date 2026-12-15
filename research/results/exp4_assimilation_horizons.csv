@@ -1,0 +1,5 @@
+horizon_days,tmax_mae_before,tmax_mae_after_enkf,tmax_mae_reduction_pct,rain_mae_before,rain_mae_after_enkf,rain_mae_reduction_pct,sm_mae_before,sm_mae_after_enkf
+1,1.3852,1.153,16.76,3.7482,3.6033,3.87,0.0136,0.0115
+3,1.6471,1.5726,4.52,4.0324,4.0166,0.39,0.0183,0.017
+5,1.7419,1.703,2.23,4.0955,4.0866,0.22,0.021,0.0201
+7,1.8022,1.7748,1.52,4.1832,4.1737,0.23,0.0225,0.022

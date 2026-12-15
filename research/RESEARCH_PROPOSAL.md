@@ -1,0 +1,13 @@
+# Research Proposal
+
+## Title
+**A Multi-Source, Uncertainty-Aware Spatio-Temporal Digital Twin for District-Level Weather Forecasting and Compound Heat-Drought Risk Assessment in Chhattisgarh, India**
+
+## 1. Abstract
+Regional climate forecasting and agricultural hazard early warning in central India require modeling complex interactions across atmospheric dynamics, land-surface hydrology, and neighboring physiographic zones. Existing district weather dashboards commonly rely on point-wise autoregressive baselines without spatial graph coupling, calibrated uncertainty bounds, or real-time state assimilation. This research upgrades **ClimateTwin AI** across all **33 districts of Chhattisgarh** by unifying: (1) multi-source climate data fusion combining 10 years (2016–2026) of ERA5 atmospheric variables, ERA5-Land volumetric soil moisture, NASA POWER satellite root-zone wetness, and independent IMD 2025 gridded validation; (2) a **Spatio-Temporal Graph Attention + LSTM (ST-GNN + LSTM)** architecture predicting 1, 3, 5, and 7-day multi-target forecasts with **Conformalized Quantile Regression (CQR)** P10/P50/P90 uncertainty intervals; (3) a **Localized Stochastic Ensemble Kalman Filter (EnKF)** for sequential digital twin state updating; (4) an **IMD-aligned Heatwave, SPI-30/90, and Compound Heat-Drought Risk Engine**; and (5) **Integrated Gradients + TreeSHAP Explainability** and counterfactual sensitivity analysis.
+
+## 2. Core Research Contributions
+1. **Leakage-Free Multi-Source Regional Benchmark:** Corrects temporal shuffling and full-dataset scaler leakage via an embargoed chronological protocol (`2016–2022` train, `2023–2024H1` validation/calibration, `2024H2–2026` test) with independent IMD 2025 (0.25° rainfall, 1.0° $T_{\max}$) and NWP 2025 cross-evaluation.
+2. **Graph-Coupled Spatio-Temporal Quantile Forecasting:** Models all 33 districts jointly on a Haversine-Gaussian spatial graph ($R=115\,\text{km} \cup 4\text{-NN}$, 132 undirected edges) using multi-head spatial graph attention combined with 2-layer LSTM temporal encoders and non-crossing P10/P50/P90 quantile heads calibrated via split CQR.
+3. **Causal Localized EnKF Digital Twin Assimilation:** Implements a joint 231-dimensional ($33 \times 7$) state-space EnKF with Gaspari-Cohn covariance localization ($L=180\,\text{km}$), assimilating incoming observations without future leakage.
+4. **Verified Compound Extreme-Event Detection & XAI:** Evaluates heatwave and agricultural drought predictions using Precision, Recall, F1, CSI, POD, and FAR alongside seasonal Integrated Gradients attributions and feature-group ablations.

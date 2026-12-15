@@ -48,89 +48,68 @@ ClimateTwin AI solves these challenges by unifying data ingestion, multivariate 
 ## 🏗️ System Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           DATA INGESTION                                │
-│  • Open-Meteo Historical & Real-Time Weather API                        │
-│  • ECMWF ERA5-Land Climate Reanalysis (1990–2024)                       │
-│  • Local Dataset Fallback: historical_chhattisgarh.csv (120,550 rows)   │
-└────────────────────────────────────┬────────────────────────────────────┘
-                                     │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        MULTI-SOURCE CLIMATE INGESTION                       │
+│  • Open-Meteo Forecast & Previous-Runs NWP API (live & 2025 NWP archive)    │
+│  • ECMWF ERA5 Atmospheric Reanalysis (2016–2026, 120,549 rows, 33 dists)    │
+│  • ECMWF ERA5-Land Soil Moisture (0–7 cm, 7–28 cm) & NASA POWER Wetness     │
+│  • MODIS MOD13Q1 250m NDVI (2025) & Independent IMD 2025 Gridded (.grd)     │
+└────────────────────────────────────┬────────────────────────────────────────┘
+                                     │ QC, Provenance & 33-District Spatial Graph
                                      ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         BACKEND (FastAPI + Python)                      │
-│                                                                         │
-│  ┌───────────────────────┐ ┌──────────────────────┐ ┌────────────────┐  │
-│  │   PyTorch LSTM Engine │ │   Digital Twin State │ │ Scenario Engine│  │
-│  │  • 10 Inputs, 8 Target│ │  • District Ingestion│ │ • Perturbations│  │
-│  │  • 2 Layers, 96 Hidden│ │  • Heat Index Calc   │ │ • Risk Scoring │  │
-│  │  • Multi-step Rollout │ │  • Drought Index Calc│ │ • Impact Delta │  │
-│  └───────────────────────┘ └──────────────────────┘ └────────────────┘  │
-│                                                                         │
-│  FastAPI REST API Layer (CORS Enabled, 19 Endpoints, Pydantic Schemas)  │
-└────────────────────────────────────┬────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        BACKEND (FastAPI + Python 3.14)                      │
+│                                                                             │
+│  ┌─────────────────────────┐ ┌───────────────────────┐ ┌─────────────────┐  │
+│  │  ST-GNN + LSTM & CQR    │ │  Localized EnKF Twin  │ │ Risk, XAI & Sim │  │
+│  │  • 4-Head GAT + 2L LSTM │ │  • 33x7 State Space   │ │ • IMD Heatwave  │  │
+│  │  • 1/3/5/7-day Horizons │ │  • Gaspari-Cohn 180km │ │ • SPI & AgDrght │  │
+│  │  • P10/P50/P90 Conformal│ │  • Causal Assimilation│ │ • IG & TreeSHAP │  │
+│  └─────────────────────────┘ └───────────────────────┘ └─────────────────┘  │
+│                                                                             │
+│  FastAPI REST Layer (Legacy Compat + Research, Twin, Risk & XAI Endpoints)  │
+└────────────────────────────────────┬────────────────────────────────────────┘
                                      │ JSON over HTTP
                                      ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         FRONTEND (React 18 + Vite)                      │
-│                                                                         │
-│  • Single-Page Application (SPA) with React 18 & Vite 8                 │
-│  • UI Design: Glassmorphic Tailwind CSS v4, Lucide Icons                │
-│  • Interactive Visualizations: Recharts & Dynamic Metric Cards          │
-│  • Geospatial Engine: Google Maps JS API + Leaflet Fallback             │
-│  • Public Research Mode & Session Authentication                        │
-└─────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        FRONTEND (React 19 + Vite 8)                         │
+│                                                                             │
+│  • 14 Modules: Home, Dashboard, District Explorer, Climate History,         │
+│    AI Forecast (P10/P50/P90), Digital Twin (EnKF), Climate Risk,            │
+│    Research Analytics, 14-Day Weather, Scenario Lab, Travel, Compare, Auth  │
+│  • Recharts Visualizations + Google Maps JS API / Leaflet OSM Fallback      │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🧠 AI Model & Forecasting Engine
+## 🧠 AI Models, Uncertainty & Experimental Benchmarks
 
-The core predictive engine is powered by **PyTorch ClimateLSTM (v2)**, trained specifically on high-resolution reanalysis weather data for the central Indian subcontinent.
+ClimateTwin AI preserves the original **ClimateLSTM v2** (`backend/ai/model.py`, `saved_models_v2/climate_lstm_best.pth`) while introducing a leakage-free **Spatio-Temporal Graph Attention + LSTM (`STGNNLSTM`)** benchmarked against 6 baselines on an embargoed chronological test split (`2024-07-01` to `2026-09-13`, trained on `2016–2022`, calibrated on `2023–2024H1`):
 
-### Model Specification
-- **Architecture**: `ClimateLSTM` (2 Stacked Long Short-Term Memory layers with recurrent dropout)
-- **Input Dimensions**: 10 engineered features:
-  1. `rainfall` (mm)
-  2. `temperature_max` (°C)
-  3. `temperature_min` (°C)
-  4. `humidity` (%)
-  5. `wind_speed` (km/h)
-  6. `solar_radiation` ($W/m^2$)
-  7. `latitude` (normalized)
-  8. `longitude` (normalized)
-  9. `day_of_year` (cyclical sine/cosine encoding)
-  10. `month` (cyclical encoding)
-- **Hidden Dimensions**: 96 hidden units per layer
-- **Output Targets**: 8 concurrent variables:
-  `rainfall`, `temperature_max`, `temperature_min`, `humidity`, `wind_speed`, `solar_radiation`, `heat_index`, `drought_index`
-- **Sequence Length**: 7-day sliding lookback window ($T = 7$)
-- **Forecast Horizon**: 7 days forward with autoregressive rollout
-- **Model Checkpoint**: `backend/saved_models_v2/climate_lstm_best.pth`
-- **Scaler Object**: Robust feature scaling via `backend/saved_models_v2/scaler.joblib`
+| Model | Tmax MAE (°C) | Tmax RMSE (°C) | Rain MAE (mm) | Rain CSI (≥2.5mm) | Soil Moisture MAE |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Persistence | 1.8227 | 2.4443 | 5.5402 | 0.5573 | 0.0188 |
+| Seasonal Climatology | 1.8218 | 2.3177 | 4.4945 | 0.6277 | 0.0322 |
+| Random Forest | 1.6119 | 2.0973 | 4.4139 | 0.6348 | 0.0208 |
+| XGBoost | 1.5490 | 2.0278 | 4.4533 | 0.6454 | **0.0174** |
+| ClimateLSTM (Chronological) | 1.5149 | **2.0093** | 3.9767 | 0.6560 | 0.0176 |
+| GRU | **1.5147** | 2.0105 | 4.0407 | **0.6578** | 0.0197 |
+| **ST-GNN + LSTM (Proposed)** | 1.5309 | 2.0204 | **3.9668** | 0.6577 | **0.0174** |
 
-### Training Convergence & Metrics
-| Metric | Value |
-| :--- | :--- |
-| **Final Train Loss (MSE)** | `0.000934` |
-| **Validation Loss (MSE)** | `0.001142` |
-| **Root Mean Squared Error (RMSE)** | `0.03056` |
-| **Mean Absolute Error (MAE)** | `0.02184` |
-| **Epochs** | 20 (Early stopping checkpoint saved at best validation epoch) |
+- **Conformal Uncertainty (CQR):** `ST-GNN + LSTM` achieves **`81.49%` P10–P90 coverage** (target `80%`, `CRPS = 1.4034`).
+- **Spatial Generalization (6 Held-Out Districts):** `ST-GNN + LSTM` improves $T_{\max}$ MAE over graph-free `LSTM` on all 6 unseen districts by **11.5%–17.7%**.
+- **Digital Twin EnKF Assimilation:** Causal EnKF assimilation reduces 1-day $T_{\max}$ MAE from `1.3852°C` to **`1.1530°C` (`-16.76%`)**.
+- **Independent IMD 2025 Validation ($n=12,045$):** ERA5 $T_{\max}$ aligns with IMD 1.0° $T_{\max}$ (`r = 0.9519`, `MAE = 1.154°C`); `+1d` accumulation alignment against IMD 0.25° rainfall raises CSI from `0.5399` to `0.5796`.
 
 ---
 
 ## 📊 Datasets & Data Pipeline
 
-ClimateTwin AI uses a dual-source data pipeline designed for high availability and offline resilience:
-
-1. **Live Atmospheric Feeds (Primary)**:
-   - Queries the **Open-Meteo Global Weather API** for high-resolution hourly and daily weather metrics for Indian district centroids.
-   - Non-blocking asynchronous HTTP fetching with automatic caching and retry policies.
-
-2. **ECMWF ERA5-Land Climate Reanalysis (Fallback & Training)**:
-   - Ingests regional grid data covering latitudes $17.5^\circ\text{N} - 24.5^\circ\text{N}$ and longitudes $80.0^\circ\text{E} - 84.5^\circ\text{E}$.
-   - Local dataset snapshot: `backend/datasets/historical_chhattisgarh.csv` containing **120,550 records** spanning 1990 to 2024.
-   - Fallback mechanism: If an external network or satellite data source is unreachable, the system automatically uses regional climatological baselines to ensure zero downtime.
+1. **Live & NWP Feeds:** Open-Meteo Forecast API and Previous-Runs NWP API (2025) with retrieval timestamps and local fallback.
+2. **ERA5 & ERA5-Land Archive:** `backend/datasets/historical_chhattisgarh.csv` (`120,549` rows, `2016-09-13` to `2026-09-13`, 33 districts) fused with ERA5-Land `0–7 cm` / `7–28 cm` soil moisture and NASA POWER `GWETTOP`/`GWETROOT`.
+3. **IMD 2025 Observational Validation:** `Rainfall_ind2025_rfp25.grd` (0.25°) and `temperature_2025.grd` (1.0°) processed via bilinear interpolation.
+4. **MODIS MOD13Q1 v061 NDVI:** 2025 16-day 250m composites across all 33 districts (`759` observations, `r = 0.4087` with NASA `GWETROOT`).
 
 ---
 
@@ -138,70 +117,28 @@ ClimateTwin AI uses a dual-source data pipeline designed for high availability a
 
 ```text
 Climate-Digital-Twin/
-├── backend/                             # Python FastAPI Backend & AI Engine
-│   ├── app/
-│   │   ├── api/                         # FastAPI Route Controllers
-│   │   │   ├── auth.py                  # Authentication & public research access
-│   │   │   ├── carbon.py                # Carbon footprint estimation routes
-│   │   │   ├── digital_twin.py          # State representation & telemetry routes
-│   │   │   ├── districts.py             # Geospatial district boundaries & metadata
-│   │   │   ├── forecast.py              # PyTorch 7-day multi-variable forecasts
-│   │   │   ├── health.py                # System health check & monitoring
-│   │   │   ├── risk.py                  # Heatwave, drought, and flood risk analysis
-│   │   │   └── simulation.py            # What-If counterfactual scenario engine
-│   │   ├── core/                        # Application configuration & CORS settings
-│   │   │   ├── config.py
-│   │   │   └── security.py
-│   │   ├── models/                      # PyTorch LSTM definitions & weights loader
-│   │   │   └── lstm_model.py
-│   │   ├── schemas/                     # Pydantic request/response validation
-│   │   │   └── schemas.py
-│   │   └── services/                    # Business logic & data access layer
-│   │       ├── data_service.py          # Open-Meteo & historical dataset service
-│   │       ├── digital_twin_service.py  # Virtual twin state aggregator
-│   │       ├── forecast_service.py      # Autoregressive inference runner
-│   │       ├── risk_service.py          # Extreme event risk calculator
-│   │       └── simulation_service.py    # Perturbation delta engine
-│   ├── datasets/                        # Climatological datasets
-│   │   └── historical_chhattisgarh.csv  # 120,550 historical weather records
-│   ├── saved_models_v2/                 # Trained model checkpoints
-│   │   ├── climate_lstm_best.pth        # PyTorch model weights
-│   │   └── scaler.joblib                # Feature normalization scaler
-│   ├── main.py                          # FastAPI server entry point
-│   ├── requirements.txt                 # Python dependencies
-│   └── .env.example                     # Backend environment template
-│
-├── frontend/                            # React 18 + Vite Web Application
-│   ├── public/                          # Static assets and icons
-│   ├── src/
-│   │   ├── components/                  # Reusable UI components
-│   │   │   ├── auth/                    # Login, Register & Protected Route modals
-│   │   │   ├── common/                  # Navbar, Sidebar, PageHeader, ErrorBoundary
-│   │   │   └── maps/                    # Google Maps & Leaflet interactive map
-│   │   ├── context/                     # React Context (AuthContext)
-│   │   ├── data/                        # Static district metadata & coordinates
-│   │   ├── pages/                       # Application Views (11 full pages)
-│   │   │   ├── Overview.jsx             # Platform landing and executive KPIs
-│   │   │   ├── DigitalTwin.jsx          # Live regional state and map view
-│   │   │   ├── WeatherForecast.jsx      # 7-day deep learning forecast curves
-│   │   │   ├── ClimateSimulation.jsx    # Interactive What-If perturbation sliders
-│   │   │   ├── ExtremeEventsRisk.jsx    # Heatwave & drought risk matrices
-│   │   │   ├── CarbonCalculator.jsx     # Emissions auditing & reduction recommendations
-│   │   │   ├── ChhattisgarhDistricts.jsx# District profile directory
-│   │   │   ├── DataSources.jsx          # Data integrity & source documentation
-│   │   │   ├── ModelArchitecture.jsx    # PyTorch network specs & loss curves
-│   │   │   ├── Verification.jsx         # Live API health & latency diagnostics
-│   │   │   └── Settings.jsx             # User preferences & API key configurations
-│   │   ├── services/                    # Axios API client layer (api.js)
-│   │   ├── App.jsx                      # Route definitions & layout shell
-│   │   ├── main.jsx                     # Vite DOM entry point
-│   │   └── index.css                    # Tailwind CSS imports & theme definitions
-│   ├── package.json                     # Node.js dependencies
-│   └── vite.config.js                   # Vite configuration & proxy settings
-│
-├── .env.example                         # Root configuration template
-├── LICENSE                              # Open-source license (MIT)
-└── README.md                            # Comprehensive platform documentation
+├── backend/
+│   ├── ai/                    # Preserved ClimateLSTM v1/v2 model & scripts
+│   ├── api/                   # compat.py, research.py, weather.py, climate.py, simulate.py, ai_predict.py, forecast.py, health.py, predict.py
+│   ├── assimilation/          # Localized EnKF & DigitalTwinManager
+│   ├── data/                  # district_graph.py, era5_land.py, imd_validation.py, satellite_ndvi.py, open_meteo_nwp.py, quality_control.py, multi_source_fusion.py
+│   ├── datasets/              # historical_chhattisgarh.csv, IMD .grd raw/processed, graph/
+│   ├── digital_twin/          # Twin state, simulation, and EnKF facades
+│   ├── evaluation/            # run_experiments.py (Exp 1–6) & generate_figures.py
+│   ├── explainability/        # Integrated Gradients, TreeSHAP & feature ablation
+│   ├── models/                # Baselines, MultiHorizonGRU & STGNNLSTM
+│   ├── risk/                  # IMD heatwave, SPI-30/90, agricultural drought & compound risk
+│   ├── saved_models_v2/       # Preserved original v2 ClimateLSTM weights
+│   ├── saved_models_research/ # Chronological checkpoints & CQR offsets
+│   ├── simulation/            # Physically constrained counterfactual sensitivity engine
+│   ├── tests/                 # pytest verification suite
+│   ├── training/              # Leakage-free chronological pipeline
+│   ├── uncertainty/           # CQR calibration, Pinball, CRPS, PICP, MPIW
+│   ├── main.py                # FastAPI entrypoint
+│   └── weather_service.py     # Open-Meteo live/historical client + provenance
+├── frontend/                  # React 19 + Vite 8 + Tailwind CSS v4 + Recharts + Leaflet/Google Maps
+├── research/                  # 10 research documents, results/ (CSV/JSON), figures/ (10 PNGs)
+└── docs/                      # PROJECT_AUDIT.md, DATA_DICTIONARY.md, DATA_SOURCES.md, IMPLEMENTATION_REPORT.md
 ```
 
 ---
@@ -309,58 +246,46 @@ cd Climate-Digital-Twin
 
 ## 🔌 API Reference (FastAPI Endpoints)
 
-The backend provides 19 REST endpoints grouped logically by functional domain:
-
-### 1. System Health
+### 1. System & Geospatial Compatibility Routes
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/health` | Server status, PyTorch model availability, and uptime |
-| `GET` | `/api/health` | Comprehensive subsystem diagnostic report |
+| `GET` | `/`, `/health` | Service status, uptime, and registered route inventory |
+| `GET` | `/api/districts` | All 33 Chhattisgarh districts with live Open-Meteo conditions & sector impacts |
+| `GET` | `/weather/locations`, `/weather/district/{id}` | District coordinates and 14-day timeline weather (`past 7 + next 7`) |
+| `GET` | `/climate/history/{id}`, `/climate/summary/{id}` | Multi-year ERA5-Land historical daily data and climatological summaries |
+| `GET` | `/api/compare`, `/api/report`, `/api/alerts`, `/api/pilot-info` | Multi-district comparison, executive briefs, statewide advisories, and pilot metadata |
 
-### 2. Deep Learning Forecasting
+### 2. Forecasting & Uncertainty
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/forecast/7days` | 7-day auto-regressive forecast across all 8 variables |
-| `POST`| `/api/forecast/multivariate` | Multi-step prediction for arbitrary custom input sequences |
-| `GET` | `/api/forecast/district/{district_id}` | District-specific 7-day predictive series |
+| `GET` | `/api/forecast`, `/api/v2/forecast` | 7–14 day autoregressive ClimateLSTM v2 forecast |
+| `GET` | `/ai/next-day/{district_id}`, `/predict`, `/predict/7days` | Preserved single-step and 7-day ClimateLSTM endpoints |
+| `GET` | `/api/forecast/research` | 1, 3, 5, 7-day ST-GNN+LSTM / benchmark forecasts with CQR P10/P50/P90 intervals & heatwave probability |
+| `GET` | `/api/model-metrics` | Measured test-split metrics and ST-GNN+LSTM training curves |
 
-### 3. Digital Twin State
+### 3. Digital Twin (EnKF), Risk, Explainability & Scenario Simulation
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/digital-twin/state` | Live aggregated state across all monitored districts |
-| `GET` | `/api/digital-twin/district/{district_id}` | Real-time atmospheric state for a selected district |
-| `GET` | `/api/digital-twin/telemetry` | Time-series streaming telemetry of weather parameters |
+| `GET` | `/api/digital-twin/state` | Live, ST-GNN+LSTM predicted, and EnKF-updated states across 33 districts |
+| `POST` | `/api/digital-twin/assimilate` | Run Localized EnKF assimilation step and generate revised forecasts |
+| `GET` | `/api/digital-twin/assimilation-eval` | Causal historical EnKF error-reduction evaluation (Experiment 4) |
+| `GET` | `/api/risk/extreme-events` | IMD heatwave, SPI-30/90 meteorological drought, agricultural drought, compound risk & CSI/POD/FAR |
+| `POST` | `/api/scenario`, `/simulate`, `/api/simulation/advanced` | Preserved and advanced multi-hazard What-If sensitivity simulations |
+| `GET` | `/api/research/overview`, `/benchmarks`, `/uncertainty`, `/explainability`, `/graph` | Experiment 1–6 metrics, CQR validation, Integrated Gradients, TreeSHAP & 33-district spatial graph |
 
-### 4. What-If Scenario Simulation
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `POST`| `/api/simulation/what-if` | Run scenario simulation with temperature/rainfall/humidity deltas |
-| `GET` | `/api/simulation/baselines` | Retrieve historical baseline averages for comparison |
+---
 
-### 5. Extreme Events & Risk Analysis
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/risk/extreme-events` | Heatwave, flood, and drought risk indices across districts |
-| `GET` | `/api/risk/district/{district_id}` | Granular risk breakdown for an individual district |
+## 🧪 Reproducing Research Experiments, Figures & Tests
 
-### 6. Carbon Auditing & Mitigation
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `POST`| `/api/carbon/calculator` | Calculate gross emissions from energy, transport, and industry |
-| `GET` | `/api/carbon/benchmarks` | Regional emissions averages and reduction targets |
-
-### 7. Geospatial & Stations
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/districts` | List of 33 Chhattisgarh districts with coordinates and metadata |
-| `GET` | `/api/stations` | Virtual meteorological station network metadata |
-
-### 8. Authentication & Public Access
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `POST`| `/api/auth/login` | Authenticate user session |
-| `POST`| `/api/auth/register` | Register new user profile |
-| `GET` | `/api/auth/me` | Current session verification and access scope |
+From `backend/`:
+```bash
+python -m evaluation.run_experiments    # Runs Experiments 1-6 -> research/results/
+python -m evaluation.generate_figures   # Generates 10 figures -> research/figures/
+```
+From the repository root:
+```bash
+python -m pytest backend/tests/test_platform.py -v
+```
 
 ---
 

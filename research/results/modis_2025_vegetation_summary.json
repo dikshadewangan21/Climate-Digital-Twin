@@ -1,0 +1,17 @@
+{
+  "year": 2025,
+  "n_composites": 759,
+  "districts": 33,
+  "overall_ndvi_mean": 0.4114,
+  "overall_ndvi_min": 0.0194,
+  "overall_ndvi_max": 0.866,
+  "corr_ndvi_with_sm_7_28cm": 0.3015,
+  "corr_ndvi_with_nasa_gwetroot": 0.4087,
+  "zone_mean_ndvi": {
+    "Northern_Hills": 0.4466,
+    "Central_Plains": 0.3825,
+    "Bastar_Plateau": 0.4549
+  },
+  "pre_monsoon_may_ndvi": 0.3988,
+  "post_monsoon_oct_ndvi": 0.5758
+}
