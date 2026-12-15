@@ -10,6 +10,7 @@ from api.ai_predict import router as ai_predict_router
 from api.compat import router as compat_router, predict_router  # frontend compatibility layer
 from api.research import router as research_router
 from api.forecast import router as forecast_v2_router
+from api.nexus import router as nexus_router
 
 app = FastAPI(
     title="ClimateTwin AI",
@@ -53,6 +54,7 @@ app.include_router(predict_router)  # /predict and /predict/7days at root
 # Research-grade ST-GNN+LSTM, CQR Uncertainty, EnKF Digital Twin, Risk, XAI & Simulation routes
 app.include_router(forecast_v2_router)
 app.include_router(research_router)
+app.include_router(nexus_router)
 
 
 @app.get("/")
@@ -61,8 +63,8 @@ def home():
         "project": "ClimateTwin AI",
         "status": "Running",
         "pilot_region": "Chhattisgarh",
-        "version": "2.1.0",
-        "data_policy": "Live weather from Open-Meteo; historical reanalysis from ERA5/ERA5-Land & NASA POWER; independent validation from IMD 2025.",
+        "version": "2.2.0",
+        "data_policy": "Live weather from Open-Meteo; historical reanalysis from ERA5/ERA5-Land & NASA POWER; independent validation from IMD 2025 & MODIS MOD13Q1.",
         "frontend_endpoints": [
             "/api/districts", "/api/forecast", "/api/forecast/research",
             "/api/alerts", "/api/scenario", "/api/simulation/advanced",
@@ -70,6 +72,8 @@ def home():
             "/api/digital-twin/state", "/api/digital-twin/assimilate",
             "/api/risk/extreme-events", "/api/research/benchmarks",
             "/api/research/uncertainty", "/api/research/explainability",
+            "/api/nexus/overview", "/api/nexus/industrial", "/api/nexus/agricultural",
+            "/api/nexus/water-stress", "/api/nexus/compound-risk", "/api/nexus/adaptation/simulate",
             "/predict", "/predict/7days", "/health",
         ],
     }

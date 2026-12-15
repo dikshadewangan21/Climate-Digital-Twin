@@ -1,0 +1,419 @@
+{
+  "generated_at_utc": "2026-12-15T19:28:58.301477+00:00",
+  "exp_n1_industrial": {
+    "total_facilities": 16,
+    "mean_vulnerability": 61.62,
+    "max_vulnerability": 64.82,
+    "corridor_comparison": [
+      {
+        "district_id": "durg",
+        "facilities": 1,
+        "mean_vulnerability": 64.29,
+        "max_vulnerability": 64.29,
+        "mean_tmax_p95": 41.31,
+        "mean_hot_days_yr": 33.4
+      },
+      {
+        "district_id": "raigarh",
+        "facilities": 3,
+        "mean_vulnerability": 63.3,
+        "max_vulnerability": 64.82,
+        "mean_tmax_p95": 40.81,
+        "mean_hot_days_yr": 22.9
+      },
+      {
+        "district_id": "sakti",
+        "facilities": 1,
+        "mean_vulnerability": 62.02,
+        "max_vulnerability": 62.02,
+        "mean_tmax_p95": 40.4,
+        "mean_hot_days_yr": 23.3
+      },
+      {
+        "district_id": "bilaspur",
+        "facilities": 1,
+        "mean_vulnerability": 61.75,
+        "max_vulnerability": 61.75,
+        "mean_tmax_p95": 40.4,
+        "mean_hot_days_yr": 28.4
+      },
+      {
+        "district_id": "korba",
+        "facilities": 8,
+        "mean_vulnerability": 61.21,
+        "max_vulnerability": 63.6,
+        "mean_tmax_p95": 40.71,
+        "mean_hot_days_yr": 23.3
+      },
+      {
+        "district_id": "janjgir-champa",
+        "facilities": 1,
+        "mean_vulnerability": 59.59,
+        "max_vulnerability": 59.59,
+        "mean_tmax_p95": 40.12,
+        "mean_hot_days_yr": 19.7
+      },
+      {
+        "district_id": "raipur",
+        "facilities": 1,
+        "mean_vulnerability": 58.65,
+        "max_vulnerability": 58.65,
+        "mean_tmax_p95": 40.6,
+        "mean_hot_days_yr": 24.7
+      }
+    ]
+  },
+  "exp_n2_agricultural": {
+    "state_stage_summary": [
+      {
+        "stage": "nursery_transplanting",
+        "label": "Nursery & Transplanting",
+        "window": "Jun 15 \u2013 Jul 31",
+        "state_mean_stress": 18.7,
+        "state_max_stress": 24.61,
+        "weights": {
+          "rain": 0.4,
+          "soil": 0.35,
+          "heat": 0.15,
+          "veg": 0.1
+        }
+      },
+      {
+        "stage": "vegetative",
+        "label": "Vegetative & Tillering",
+        "window": "Aug 01 \u2013 Sep 15",
+        "state_mean_stress": 9.19,
+        "state_max_stress": 18.48,
+        "weights": {
+          "rain": 0.25,
+          "soil": 0.3,
+          "heat": 0.15,
+          "veg": 0.3
+        }
+      },
+      {
+        "stage": "reproductive",
+        "label": "Reproductive (Panicle Initiation)",
+        "window": "Sep 16 \u2013 Oct 10",
+        "state_mean_stress": 8.09,
+        "state_max_stress": 20.64,
+        "weights": {
+          "rain": 0.25,
+          "soil": 0.35,
+          "heat": 0.2,
+          "veg": 0.2
+        }
+      },
+      {
+        "stage": "flowering",
+        "label": "Flowering & Anthesis",
+        "window": "Oct 11 \u2013 Nov 05",
+        "state_mean_stress": 6.68,
+        "state_max_stress": 16.18,
+        "weights": {
+          "rain": 0.15,
+          "soil": 0.3,
+          "heat": 0.35,
+          "veg": 0.2
+        }
+      },
+      {
+        "stage": "grain_filling",
+        "label": "Grain Filling & Maturity",
+        "window": "Nov 06 \u2013 Dec 15",
+        "state_mean_stress": 6.33,
+        "state_max_stress": 17.28,
+        "weights": {
+          "rain": 0.1,
+          "soil": 0.35,
+          "heat": 0.25,
+          "veg": 0.3
+        }
+      }
+    ],
+    "mean_kharif_stress": 10.79,
+    "mean_peak_stage_stress": 18.83,
+    "uniform_stage_mean": 9.8,
+    "stage_peak_amplification_vs_uniform": 9.03,
+    "corr_kharif_stress_vs_modis_vci": 0.2936
+  },
+  "exp_n3_water_stress": {
+    "regime_comparison": [
+      {
+        "regime_id": "normal_rainfall",
+        "label": "1. Normal Rainfall Baseline",
+        "description": "Climatological seasonal rainfall & baseline irrigation/industrial withdrawals.",
+        "state_mean_stress": 26.0,
+        "industrial_corridor_mean_stress": 29.99,
+        "districts_high_stress_ge60": 0
+      },
+      {
+        "regime_id": "reduced_monsoon_20pct",
+        "label": "2. Reduced Monsoon Rainfall (-20%)",
+        "description": "20% monsoon deficit lowering surface runoff and increasing supplemental irrigation draft.",
+        "state_mean_stress": 34.3,
+        "industrial_corridor_mean_stress": 39.24,
+        "districts_high_stress_ge60": 0
+      },
+      {
+        "regime_id": "high_agri_demand",
+        "label": "3. High Agricultural Irrigation Demand (+20%)",
+        "description": "Expanded summer paddy / delayed monsoon irrigation requirement (+20% agricultural draft).",
+        "state_mean_stress": 30.79,
+        "industrial_corridor_mean_stress": 34.68,
+        "districts_high_stress_ge60": 0
+      },
+      {
+        "regime_id": "high_ind_demand",
+        "label": "4. High Industrial Water Demand (+25%)",
+        "description": "Thermal capacity expansion and peak cooling evaporative losses (+25% industrial demand).",
+        "state_mean_stress": 26.51,
+        "industrial_corridor_mean_stress": 31.62,
+        "districts_high_stress_ge60": 0
+      },
+      {
+        "regime_id": "combined_pressure",
+        "label": "5. Combined Industry\u2013Agriculture Pressure",
+        "description": "Simultaneous -20% monsoon supply with +20% agricultural and +25% industrial demand.",
+        "state_mean_stress": 39.13,
+        "industrial_corridor_mean_stress": 45.39,
+        "districts_high_stress_ge60": 1
+      },
+      {
+        "regime_id": "improved_water_efficiency",
+        "label": "6. Improved Water Efficiency (Under Stress)",
+        "description": "Combined physical stress mitigated by 25% irrigation efficiency (SRI/AWD) + 30% industrial water recycling.",
+        "state_mean_stress": 29.19,
+        "industrial_corridor_mean_stress": 33.53,
+        "districts_high_stress_ge60": 0
+      }
+    ],
+    "basin_summaries": [
+      {
+        "basin": "Mahanadi",
+        "district_count": 22,
+        "drainage_area_sq_km": 75858.45,
+        "state_share_pct": 56.15,
+        "avg_annual_runoff_bcm": 66.8,
+        "utilizable_surface_bcm": 50.0,
+        "documented_industrial_allocation_bcm": 1.13,
+        "source": "CGWRD / Mahanadi Basin Compendium",
+        "mean_regime_stress_scores": {
+          "normal_rainfall": 28.14,
+          "reduced_monsoon_20pct": 37.08,
+          "high_agri_demand": 33.23,
+          "high_ind_demand": 28.8,
+          "combined_pressure": 42.37,
+          "improved_water_efficiency": 31.57
+        }
+      },
+      {
+        "basin": "Godavari",
+        "district_count": 6,
+        "drainage_area_sq_km": 38694.02,
+        "state_share_pct": 28.64,
+        "avg_annual_runoff_bcm": null,
+        "utilizable_surface_bcm": null,
+        "documented_industrial_allocation_bcm": null,
+        "source": "CGWRD Basin Inventory",
+        "mean_regime_stress_scores": {
+          "normal_rainfall": 21.53,
+          "reduced_monsoon_20pct": 28.47,
+          "high_agri_demand": 25.67,
+          "high_ind_demand": 21.72,
+          "combined_pressure": 32.34,
+          "improved_water_efficiency": 24.19
+        }
+      },
+      {
+        "basin": "Ganga",
+        "district_count": 5,
+        "drainage_area_sq_km": 18406.65,
+        "state_share_pct": 13.62,
+        "avg_annual_runoff_bcm": null,
+        "utilizable_surface_bcm": null,
+        "documented_industrial_allocation_bcm": null,
+        "source": "CGWRD Basin Inventory (Son-Rihand-Kanhar)",
+        "mean_regime_stress_scores": {
+          "normal_rainfall": 21.97,
+          "reduced_monsoon_20pct": 29.04,
+          "high_agri_demand": 26.18,
+          "high_ind_demand": 22.19,
+          "combined_pressure": 33.01,
+          "improved_water_efficiency": 24.68
+        }
+      },
+      {
+        "basin": "Brahmani",
+        "district_count": 0,
+        "drainage_area_sq_km": 1394.55,
+        "state_share_pct": 1.03,
+        "avg_annual_runoff_bcm": null,
+        "utilizable_surface_bcm": null,
+        "documented_industrial_allocation_bcm": null,
+        "source": "CGWRD Basin Inventory",
+        "mean_regime_stress_scores": {
+          "normal_rainfall": null,
+          "reduced_monsoon_20pct": null,
+          "high_agri_demand": null,
+          "high_ind_demand": null,
+          "combined_pressure": null,
+          "improved_water_efficiency": null
+        }
+      },
+      {
+        "basin": "Narmada",
+        "district_count": 0,
+        "drainage_area_sq_km": 743.88,
+        "state_share_pct": 0.55,
+        "avg_annual_runoff_bcm": null,
+        "utilizable_surface_bcm": null,
+        "documented_industrial_allocation_bcm": null,
+        "source": "CGWRD Basin Inventory",
+        "mean_regime_stress_scores": {
+          "normal_rainfall": null,
+          "reduced_monsoon_20pct": null,
+          "high_agri_demand": null,
+          "high_ind_demand": null,
+          "combined_pressure": null,
+          "improved_water_efficiency": null
+        }
+      }
+    ]
+  },
+  "exp_n4_compound_risk": {
+    "mean_tail_dependence_lm": 2.153,
+    "max_tail_dependence_lm": 2.406,
+    "top5_hotspots": [
+      {
+        "district_id": "korba",
+        "district_name": "Korba",
+        "compound_nexus_index": 56.74,
+        "tail_dependence_lm": 2.204,
+        "risk_tier": "Severe Multi-Sector Hotspot"
+      },
+      {
+        "district_id": "durg",
+        "district_name": "Durg",
+        "compound_nexus_index": 51.57,
+        "tail_dependence_lm": 2.273,
+        "risk_tier": "High Nexus Risk"
+      },
+      {
+        "district_id": "bilaspur",
+        "district_name": "Bilaspur",
+        "compound_nexus_index": 51.14,
+        "tail_dependence_lm": 2.356,
+        "risk_tier": "High Nexus Risk"
+      },
+      {
+        "district_id": "raipur",
+        "district_name": "Raipur",
+        "compound_nexus_index": 48.73,
+        "tail_dependence_lm": 2.406,
+        "risk_tier": "High Nexus Risk"
+      },
+      {
+        "district_id": "janjgir-champa",
+        "district_name": "Janjgir-Champa",
+        "compound_nexus_index": 48.03,
+        "tail_dependence_lm": 2.381,
+        "risk_tier": "High Nexus Risk"
+      }
+    ],
+    "sector_ablation": [
+      {
+        "configuration": "1. Climate Hazard Only (Baseline)",
+        "state_mean_score": 15.66,
+        "corridor_mean_score": 14.75,
+        "note": "Ignores industrial water exposure and crop-stage agricultural vulnerability."
+      },
+      {
+        "configuration": "2. Climate + Agriculture Only",
+        "state_mean_score": 6.71,
+        "corridor_mean_score": 5.25,
+        "note": "Captures Kharif paddy drought/heat vulnerability without industrial competition."
+      },
+      {
+        "configuration": "3. Climate + Shared Water Nexus Only",
+        "state_mean_score": 14.77,
+        "corridor_mean_score": 16.38,
+        "note": "Captures basin Demand/Supply tension without direct industrial facility sensitivity."
+      },
+      {
+        "configuration": "4. Full Multi-Sector Noisy-OR Nexus (Climate + Ind + Ag + Water + Tail Dep.)",
+        "state_mean_score": 26.73,
+        "corridor_mean_score": 50.15,
+        "note": "Joint probabilistic risk isolating dual hotspots (Korba, Raigarh, Durg, Raipur, Janjgir-Champa)."
+      }
+    ]
+  },
+  "exp_n5_adaptation": [
+    {
+      "scenario_id": "S1_Moderate_Heat_Drought_No_Adapt",
+      "temp_delta_c": 1.0,
+      "rain_delta_pct": -10.0,
+      "soil_moisture_stress_pct": -8.0,
+      "irrigation_efficiency_gain_pct": 0.0,
+      "industrial_recycling_gain_pct": 0.0,
+      "state_water_stress": 30.28,
+      "state_ag_stress": 20.53,
+      "state_compound_risk": 33.45,
+      "priority_corridor_compound_risk": 61.88,
+      "compound_mitigation_vs_unmitigated": 0.0
+    },
+    {
+      "scenario_id": "S2_Severe_Compound_No_Adapt",
+      "temp_delta_c": 2.0,
+      "rain_delta_pct": -20.0,
+      "soil_moisture_stress_pct": -15.0,
+      "irrigation_efficiency_gain_pct": 0.0,
+      "industrial_recycling_gain_pct": 0.0,
+      "state_water_stress": 35.64,
+      "state_ag_stress": 29.91,
+      "state_compound_risk": 45.19,
+      "priority_corridor_compound_risk": 75.52,
+      "compound_mitigation_vs_unmitigated": 0.0
+    },
+    {
+      "scenario_id": "S3_Severe_With_Irrigation_Eff_Only",
+      "temp_delta_c": 2.0,
+      "rain_delta_pct": -20.0,
+      "soil_moisture_stress_pct": -15.0,
+      "irrigation_efficiency_gain_pct": 25.0,
+      "industrial_recycling_gain_pct": 0.0,
+      "state_water_stress": 28.64,
+      "state_ag_stress": 28.13,
+      "state_compound_risk": 41.56,
+      "priority_corridor_compound_risk": 73.94,
+      "compound_mitigation_vs_unmitigated": 3.63
+    },
+    {
+      "scenario_id": "S4_Severe_With_Industrial_ZLD_Only",
+      "temp_delta_c": 2.0,
+      "rain_delta_pct": -20.0,
+      "soil_moisture_stress_pct": -15.0,
+      "irrigation_efficiency_gain_pct": 0.0,
+      "industrial_recycling_gain_pct": 30.0,
+      "state_water_stress": 34.92,
+      "state_ag_stress": 29.91,
+      "state_compound_risk": 44.49,
+      "priority_corridor_compound_risk": 72.63,
+      "compound_mitigation_vs_unmitigated": 0.7
+    },
+    {
+      "scenario_id": "S5_Severe_Joint_Agri_Ind_Adaptation",
+      "temp_delta_c": 2.0,
+      "rain_delta_pct": -20.0,
+      "soil_moisture_stress_pct": -15.0,
+      "irrigation_efficiency_gain_pct": 25.0,
+      "industrial_recycling_gain_pct": 30.0,
+      "reservoir_storage_factor": 1.05,
+      "state_water_stress": 26.59,
+      "state_ag_stress": 28.13,
+      "state_compound_risk": 40.33,
+      "priority_corridor_compound_risk": 70.48,
+      "compound_mitigation_vs_unmitigated": 4.24
+    }
+  ]
+}

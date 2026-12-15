@@ -35,8 +35,9 @@
 | `rootzone_wetness_anom` | float | z-score | Derived (train-only) | District-month standardized `nasa_gwetroot` anomaly |
 | `modis_ndvi` | float | ratio [-0.2, 1] | MODIS MOD13Q1 (opt.) | 250m 16-day NDVI interpolated when fetched |
 | `vci_pct` | float | % [0, 100] | Derived (optional) | Vegetation Condition Index derived from MODIS NDVI |
+| `uv_index_max` | float | UV index | ERA5 metadata (opt.) | `100%` missing (`NaN`) in upstream `historical_chhattisgarh.csv`; excluded from required features |
 | `doy_sin`, `doy_cos` | float | [-1, 1] | Derived | Cyclical day-of-year harmonic encoding |
-| `qc_flag` | string | enum | QC Pipeline | `PASS`, `SUSPECT_IMPUTED`, or `FAIL` |
+| `qc_flag` | string | enum | QC Pipeline | `PASS`, `PASS_CORE_ONLY`, `SUSPECT_IMPUTED`, or `FAIL` |
 | `qc_notes` | string | tags | QC Pipeline | Diagnostic log of any clipping/imputation applied |
 | `data_source_*` | string | provenance | QC Pipeline | Source attribution tags per subsystem |
 | `fusion_timestamp_utc` | string | ISO-8601 UTC | QC Pipeline | Timestamp of multi-source fusion build |
@@ -61,3 +62,13 @@
 | `adj_weighted` | `(33, 33)` | Gaussian kernel edge weights ($\sigma = 83.63\,\text{km}$) |
 | `adj_norm` | `(33, 33)` | Symmetrically normalized adjacency $\tilde{D}^{-1/2}(A + I)\tilde{D}^{-1/2}$ |
 | `static_features` | `(33, 6)` | `[latitude_z, longitude_z, elevation_m_z, zone_north, zone_central, zone_bastar]` |
+
+---
+
+## 4. Phase 2 Multi-Sector Nexus Provenance Registries (`backend/nexus/`)
+
+| Module / Asset | Records / Entities | Source & Coverage | Guardrail Status |
+| :--- | :--- | :--- | :--- |
+| `VERIFIED_FACILITIES` (`industrial_vulnerability.py`) | 16 verified facilities (Korba, Durg, Raigarh, Raipur, Bilaspur, Janjgir-Champa, Sakti) | MoEFCC EC, CEA, NTPC, SAIL, SECL, GEM | Zero fabricated plant water intake or downtime loss telemetry |
+| `PUBLISHED_PADDY_BENCHMARKS` (`agricultural_stress.py`) | State area (`~3.7–3.8 M ha`) + 6 published district benchmarks | Dept. of Agriculture CG / DES refs | `yield_forecasting_enabled = False`; unretrieved 33-district post-2022 APY flagged incomplete |
+| `CWC_CGWRD_RESERVOIRS` & `RIVER_BASIN_METADATA` (`water_stress_nexus.py`) | 3 major CWC FRL reservoirs (`4.125 BCM`), 5 CGWRD basins, CGWB March 2024 (`14.18 BCM` recharge, `47.32%` extraction) | CWC / CGWRD / CGWB 2024 | Verified allocations (`1.13 BCM`) separated strictly from modeled $D/S$ pressure proxies |

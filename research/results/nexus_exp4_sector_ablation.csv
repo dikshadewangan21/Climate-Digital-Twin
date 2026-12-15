@@ -1,0 +1,5 @@
+configuration,state_mean_score,corridor_mean_score,note
+1. Climate Hazard Only (Baseline),15.66,14.75,Ignores industrial water exposure and crop-stage agricultural vulnerability.
+2. Climate + Agriculture Only,6.71,5.25,Captures Kharif paddy drought/heat vulnerability without industrial competition.
+3. Climate + Shared Water Nexus Only,14.77,16.38,Captures basin Demand/Supply tension without direct industrial facility sensitivity.
+4. Full Multi-Sector Noisy-OR Nexus (Climate + Ind + Ag + Water + Tail Dep.),26.73,50.15,"Joint probabilistic risk isolating dual hotspots (Korba, Raigarh, Durg, Raipur, Janjgir-Champa)."

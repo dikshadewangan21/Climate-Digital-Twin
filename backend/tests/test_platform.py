@@ -174,3 +174,87 @@ def test_existing_and_research_api_endpoints():
         r_enkf = client.post("/api/digital-twin/assimilate")
         assert r_enkf.status_code == 200
         assert len(r_enkf.json()["districts"]) == 33
+
+
+def test_quality_control_flags_optional_missingness():
+    df = pd.DataFrame({
+        "date": ["2025-01-01", "2025-01-02"],
+        "district_id": ["raipur", "raipur"],
+        "latitude": [21.25, 21.25],
+        "longitude": [81.63, 81.63],
+        "temperature_2m_mean": [22.0, 23.0],
+        "temperature_2m_max": [28.0, 29.0],
+        "temperature_2m_min": [16.0, 17.0],
+        "precipitation_sum": [0.0, 1.0],
+        "relative_humidity_2m_mean": [60.0, 62.0],
+        "wind_speed_10m_mean": [8.0, 9.0],
+        "surface_pressure_mean": [1010.0, 1010.0],
+        "cloud_cover_mean": [20.0, 30.0],
+        "shortwave_radiation_sum": [15.0, 16.0],
+        "et0_fao_evapotranspiration": [3.0, 3.2],
+        "uv_index_max": [np.nan, np.nan],
+    })
+    cleaned, report = run_quality_control(df)
+    assert report["missing_pct_before_qc"]["uv_index_max"] == 100.0
+    assert (cleaned["qc_flag"] == "PASS_CORE_ONLY").all()
+
+
+def test_four_way_purged_chronological_splits():
+    from training.chronological_pipeline import prepare_chronological_dataset
+
+    fused_csv = BACKEND_DIR / "datasets" / "fused_chhattisgarh_research.csv"
+    if not fused_csv.exists():
+        pytest.skip("fused_chhattisgarh_research.csv not built yet")
+    df_fused = pd.read_csv(fused_csv)
+    ds = prepare_chronological_dataset(df_fused)
+    assert set(ds.splits.keys()) == {"train", "val", "calib", "test"}
+
+    tr_last_target = pd.Timestamp(str(ds.splits["train"]["origin_dates"][-1])) + pd.Timedelta(days=7)
+    va_first_origin = pd.Timestamp(str(ds.splits["val"]["origin_dates"][0]))
+    va_last_target = pd.Timestamp(str(ds.splits["val"]["origin_dates"][-1])) + pd.Timedelta(days=7)
+    ca_first_origin = pd.Timestamp(str(ds.splits["calib"]["origin_dates"][0]))
+    ca_last_target = pd.Timestamp(str(ds.splits["calib"]["origin_dates"][-1])) + pd.Timedelta(days=7)
+    te_first_origin = pd.Timestamp(str(ds.splits["test"]["origin_dates"][0]))
+
+    assert va_first_origin > tr_last_target
+    assert ca_first_origin > va_last_target
+    assert te_first_origin > ca_last_target
+
+
+def test_nexus_modules_and_api_endpoints():
+    fused_csv = BACKEND_DIR / "datasets" / "fused_chhattisgarh_research.csv"
+    if not fused_csv.exists():
+        pytest.skip("fused_chhattisgarh_research.csv not built yet")
+
+    for path in ["/api/nexus/overview", "/api/nexus/industrial", "/api/nexus/agricultural", "/api/nexus/water-stress", "/api/nexus/compound-risk"]:
+        r = client.get(path)
+        assert r.status_code == 200, f"{path} failed: {r.text}"
+
+    r_ind = client.get("/api/nexus/industrial").json()
+    assert r_ind["total_verified_facilities"] >= 15
+    assert len(r_ind["district_summary"]) == 33
+
+    r_ag = client.get("/api/nexus/agricultural").json()
+    assert len(r_ag["districts"]) == 33
+    assert r_ag["yield_forecasting_enabled"] is False
+
+    r_wat = client.get("/api/nexus/water-stress").json()
+    assert len(r_wat["regime_comparison"]) == 6
+    assert r_wat["cgwb_2024_groundwater"]["stage_of_extraction_pct"] == 47.32
+
+    r_sim = client.post("/api/nexus/adaptation/simulate", json={
+        "temp_delta_c": 2.0,
+        "rain_delta_pct": -20.0,
+        "soil_moisture_stress_pct": -15.0,
+        "irrigation_efficiency_gain_pct": 25.0,
+        "industrial_recycling_gain_pct": 30.0,
+        "reservoir_storage_factor": 1.0,
+    })
+    assert r_sim.status_code == 200
+    sjson = r_sim.json()
+    assert sjson["statewide_summary"]["adapted_compound_risk"] < sjson["statewide_summary"]["unmitigated_compound_risk"]
+
+    # Boundary validation on adaptation payload
+    r_bad = client.post("/api/nexus/adaptation/simulate", json={"temp_delta_c": 15.0})
+    assert r_bad.status_code == 422
+

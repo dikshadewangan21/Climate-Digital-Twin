@@ -50,66 +50,68 @@ ClimateTwin AI solves these challenges by unifying data ingestion, multivariate 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                        MULTI-SOURCE CLIMATE INGESTION                       │
-│  • Open-Meteo Forecast & Previous-Runs NWP API (live & 2025 NWP archive)    │
+│  • Open-Meteo Forecast & Previous-Runs NWP API (previous_day1/prev_day3)    │
 │  • ECMWF ERA5 Atmospheric Reanalysis (2016–2026, 120,549 rows, 33 dists)    │
 │  • ECMWF ERA5-Land Soil Moisture (0–7 cm, 7–28 cm) & NASA POWER Wetness     │
 │  • MODIS MOD13Q1 250m NDVI (2025) & Independent IMD 2025 Gridded (.grd)     │
+│  • Official Sectoral Assets: CEA / MoEFCC EC / CWC Reservoirs / CGWB 2024   │
 └────────────────────────────────────┬────────────────────────────────────────┘
-                                     │ QC, Provenance & 33-District Spatial Graph
+                                     │ QC (PASS_CORE_ONLY) & 33-District Graph
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                        BACKEND (FastAPI + Python 3.14)                      │
 │                                                                             │
-│  ┌─────────────────────────┐ ┌───────────────────────┐ ┌─────────────────┐  │
-│  │  ST-GNN + LSTM & CQR    │ │  Localized EnKF Twin  │ │ Risk, XAI & Sim │  │
-│  │  • 4-Head GAT + 2L LSTM │ │  • 33x7 State Space   │ │ • IMD Heatwave  │  │
-│  │  • 1/3/5/7-day Horizons │ │  • Gaspari-Cohn 180km │ │ • SPI & AgDrght │  │
-│  │  • P10/P50/P90 Conformal│ │  • Causal Assimilation│ │ • IG & TreeSHAP │  │
-│  └─────────────────────────┘ └───────────────────────┘ └─────────────────┘  │
+│  ┌──────────────────────┐ ┌─────────────────────┐ ┌──────────────────────┐  │
+│  │  ST-GNN + LSTM & CQR │ │ Localized EnKF Twin │ │  Industry–Agri–Water │  │
+│  │  • 4-Head GAT+2L LSTM│ │ • 33x7 State Space  │ │  • 16 Verified Plants│  │
+│  │  • 1/3/5/7d Horizons │ │ • Gaspari-Cohn 180km│ │  • Kharif Paddy Stage│  │
+│  │  • Disjoint CQR P10/90│ │ • vs EMA Bias-Corr │ │  • CGWRD 5-Basin D/S │  │
+│  └──────────────────────┘ └─────────────────────┘ └──────────────────────┘  │
 │                                                                             │
-│  FastAPI REST Layer (Legacy Compat + Research, Twin, Risk & XAI Endpoints)  │
+│  FastAPI REST Layer (Legacy Compat + Research + /api/nexus/* Endpoints)     │
 └────────────────────────────────────┬────────────────────────────────────────┘
                                      │ JSON over HTTP
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                        FRONTEND (React 19 + Vite 8)                         │
 │                                                                             │
-│  • 14 Modules: Home, Dashboard, District Explorer, Climate History,         │
-│    AI Forecast (P10/P50/P90), Digital Twin (EnKF), Climate Risk,            │
-│    Research Analytics, 14-Day Weather, Scenario Lab, Travel, Compare, Auth  │
-│  • Recharts Visualizations + Google Maps JS API / Leaflet OSM Fallback      │
+│  • 15 Modules: Core Digital Twin + AI Forecast (P10/P50/P90) + EnKF +       │
+│    Climate Risk + Industry–Agri Nexus (5 Explorers) + Research Analytics    │
+│  • Recharts Visualizations + Leaflet / Google Maps Geospatial Layers        │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🧠 AI Models, Uncertainty & Experimental Benchmarks
+## 🧠 AI Models, Phase 2 Multi-Seed Benchmarks & Sector Nexus
 
-ClimateTwin AI preserves the original **ClimateLSTM v2** (`backend/ai/model.py`, `saved_models_v2/climate_lstm_best.pth`) while introducing a leakage-free **Spatio-Temporal Graph Attention + LSTM (`STGNNLSTM`)** benchmarked against 6 baselines on an embargoed chronological test split (`2024-07-01` to `2026-09-13`, trained on `2016–2022`, calibrated on `2023–2024H1`):
+ClimateTwin AI preserves the original **ClimateLSTM v2** (`backend/ai/model.py`, `saved_models_v2/climate_lstm_best.pth`) while upgrading research evaluation to a **4-way purged chronological split** (`Train <=2022-06-30`, `Val 2022-07-08..2023-06-30`, disjoint `Calib 2023-07-08..2024-06-30`, `Test 2024-07-08..2026-09-13`) across seeds `[42, 101, 202]`:
 
-| Model | Tmax MAE (°C) | Tmax RMSE (°C) | Rain MAE (mm) | Rain CSI (≥2.5mm) | Soil Moisture MAE |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Persistence | 1.8227 | 2.4443 | 5.5402 | 0.5573 | 0.0188 |
-| Seasonal Climatology | 1.8218 | 2.3177 | 4.4945 | 0.6277 | 0.0322 |
-| Random Forest | 1.6119 | 2.0973 | 4.4139 | 0.6348 | 0.0208 |
-| XGBoost | 1.5490 | 2.0278 | 4.4533 | 0.6454 | **0.0174** |
-| ClimateLSTM (Chronological) | 1.5149 | **2.0093** | 3.9767 | 0.6560 | 0.0176 |
-| GRU | **1.5147** | 2.0105 | 4.0407 | **0.6578** | 0.0197 |
-| **ST-GNN + LSTM (Proposed)** | 1.5309 | 2.0204 | **3.9668** | 0.6577 | **0.0174** |
+| Model | $T_{\max}$ MAE (3-Seed Mean $\pm$ SD) | $T_{\max}$ RMSE (Mean) | $T_{\max}$ Skill Score | Rain MAE (Mean) | Rain CSI ($\ge 2.5\,\text{mm}$) | Soil M MAE |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Persistence *(deterministic)* | 1.8222 | 2.4449 | 0.0000 | 5.5040 | 0.5561 | 0.0188 |
+| Seasonal Climatology *(determ.)* | 1.8205 | 2.3194 | 0.1000 | 4.4405 | 0.6268 | 0.0327 |
+| Random Forest | 1.6207 ± 0.0021 | 2.1128 | 0.2532 | 4.4349 | 0.6351 | 0.0207 |
+| XGBoost | 1.5514 ± 0.0014 | 2.0353 | 0.3069 | 4.4358 | 0.6441 | 0.0175 |
+| ClimateLSTM (Chronological) | **1.5216 ± 0.0099** | 2.0172 | 0.3192 | **3.9579** | 0.6543 | **0.0173** |
+| GRU | **1.5216 ± 0.0122** | 2.0172 | 0.3192 | 4.0671 | **0.6559** | 0.0201 |
+| **ST-GNN + LSTM (Proposed)** | 1.5265 ± 0.0157 | **2.0160** | **0.3201** | 3.9775 | 0.6508 | 0.0177 |
 
-- **Conformal Uncertainty (CQR):** `ST-GNN + LSTM` achieves **`81.49%` P10–P90 coverage** (target `80%`, `CRPS = 1.4034`).
-- **Spatial Generalization (6 Held-Out Districts):** `ST-GNN + LSTM` improves $T_{\max}$ MAE over graph-free `LSTM` on all 6 unseen districts by **11.5%–17.7%**.
-- **Digital Twin EnKF Assimilation:** Causal EnKF assimilation reduces 1-day $T_{\max}$ MAE from `1.3852°C` to **`1.1530°C` (`-16.76%`)**.
-- **Independent IMD 2025 Validation ($n=12,045$):** ERA5 $T_{\max}$ aligns with IMD 1.0° $T_{\max}$ (`r = 0.9519`, `MAE = 1.154°C`); `+1d` accumulation alignment against IMD 0.25° rainfall raises CSI from `0.5399` to `0.5796`.
+- **Disjoint CQR Uncertainty:** Calibrated exclusively on `2023–2024` held-out calibration samples, achieving **`80.84%` overall P10–P90 coverage** (target `80%`, `CRPS = 1.4156`; `73.38%` during extreme heat $\ge 38.4^\circ\text{C}$, `56.11%` during heavy rain $\ge 15\,\text{mm}$).
+- **Spatial Generalization (6 Masked Held-Out Districts):** `ST-GNN + LSTM` improves $T_{\max}$ MAE over graph-free `LSTM` on all 6 simulated unmonitored districts by **12.59%–17.95%**.
+- **Causal EnKF vs. EMA Bias Correction:** Localized EnKF cuts 1-day $T_{\max}$ MAE from `1.3907°C` to **`1.1728°C` (`-15.67%`)**, significantly beating a causal 14-day EMA bias-correction baseline (`1.3485°C`, $\Delta = 0.1757 \pm 0.0279^\circ\text{C}$).
+- **Fair 2025 NWP Comparison ($n=12,045$):** Against genuine `previous_day1` (`1.104°C`) and `previous_day3` (`1.289°C`) NWP runs, DL models outperform operational NWP on both 1-day (`3.273–3.319` vs `3.561 mm`) and 3-day (`3.633–3.667` vs `4.103 mm`) rainfall MAE.
+- **Chhattisgarh Climate–Industry–Agriculture Nexus (`/api/nexus/*`):** Evaluates 16 verified coal, thermal, steel & DRI complexes (`57.50–64.82` vulnerability index), 33-district Kharif paddy phenological stress (`+9.03`-pt early nursery peak vs uniform averaging), 6-regime CGWRD/CWC/CGWB shared water pressure (**Korba `68.83` combined -> `49.90` with SRI/AWD + ZLD**), and Noisy-OR compound hotspots (`LM = 2.153x` joint heat-drought tail dependence).
 
 ---
 
 ## 📊 Datasets & Data Pipeline
 
-1. **Live & NWP Feeds:** Open-Meteo Forecast API and Previous-Runs NWP API (2025) with retrieval timestamps and local fallback.
-2. **ERA5 & ERA5-Land Archive:** `backend/datasets/historical_chhattisgarh.csv` (`120,549` rows, `2016-09-13` to `2026-09-13`, 33 districts) fused with ERA5-Land `0–7 cm` / `7–28 cm` soil moisture and NASA POWER `GWETTOP`/`GWETROOT`.
-3. **IMD 2025 Observational Validation:** `Rainfall_ind2025_rfp25.grd` (0.25°) and `temperature_2025.grd` (1.0°) processed via bilinear interpolation.
+1. **Live & Fair NWP Feeds:** Open-Meteo Forecast API and Previous-Runs NWP API (`previous_day1` & `previous_day3`, 2025) with retrieval timestamps and local fallback.
+2. **ERA5 & ERA5-Land Archive:** `backend/datasets/historical_chhattisgarh.csv` (`120,549` rows, `2016-09-13` to `2026-09-13`, 33 districts) fused with ERA5-Land `0–7 cm` / `7–28 cm` soil moisture and NASA POWER `GWETTOP`/`GWETROOT` (`uv_index_max` `100%` missing documented transparently as optional under `PASS_CORE_ONLY`).
+3. **IMD 2025 Observational Validation:** `Rainfall_ind2025_rfp25.grd` (0.25°) and `temperature_2025.grd` (1.0°) processed via bilinear interpolation (`08:30 IST` `+1d` rainfall shift raises CSI `0.5399 -> 0.5796`).
 4. **MODIS MOD13Q1 v061 NDVI:** 2025 16-day 250m composites across all 33 districts (`759` observations, `r = 0.4087` with NASA `GWETROOT`).
+5. **Sectoral Registry Provenance:** MoEFCC EC, CEA, Ministry of Coal / SECL, NTPC, SAIL, CWC reservoir FRL volumes, CGWRD 5 river basins, and CGWB March 2024 groundwater resources (`14.18 BCM` recharge, `47.32%` extraction); incomplete district DES APY yield tables explicitly disclosed (`yield_forecasting_enabled = False`).
 
 ---
 
@@ -119,26 +121,27 @@ ClimateTwin AI preserves the original **ClimateLSTM v2** (`backend/ai/model.py`,
 Climate-Digital-Twin/
 ├── backend/
 │   ├── ai/                    # Preserved ClimateLSTM v1/v2 model & scripts
-│   ├── api/                   # compat.py, research.py, weather.py, climate.py, simulate.py, ai_predict.py, forecast.py, health.py, predict.py
+│   ├── api/                   # compat.py, research.py, nexus.py, weather.py, climate.py, simulate.py, ai_predict.py, forecast.py, health.py, predict.py
 │   ├── assimilation/          # Localized EnKF & DigitalTwinManager
 │   ├── data/                  # district_graph.py, era5_land.py, imd_validation.py, satellite_ndvi.py, open_meteo_nwp.py, quality_control.py, multi_source_fusion.py
-│   ├── datasets/              # historical_chhattisgarh.csv, IMD .grd raw/processed, graph/
+│   ├── datasets/              # historical_chhattisgarh.csv, modis_ndvi_chhattisgarh.csv, IMD .grd raw/processed, graph/
 │   ├── digital_twin/          # Twin state, simulation, and EnKF facades
-│   ├── evaluation/            # run_experiments.py (Exp 1–6) & generate_figures.py
+│   ├── evaluation/            # run_experiments.py (Exp 1–6), run_nexus_experiments.py (N1–N5), generate_figures.py
 │   ├── explainability/        # Integrated Gradients, TreeSHAP & feature ablation
 │   ├── models/                # Baselines, MultiHorizonGRU & STGNNLSTM
+│   ├── nexus/                 # industrial_vulnerability.py, agricultural_stress.py, water_stress_nexus.py, compound_nexus_risk.py, adaptation_simulator.py
 │   ├── risk/                  # IMD heatwave, SPI-30/90, agricultural drought & compound risk
 │   ├── saved_models_v2/       # Preserved original v2 ClimateLSTM weights
 │   ├── saved_models_research/ # Chronological checkpoints & CQR offsets
 │   ├── simulation/            # Physically constrained counterfactual sensitivity engine
 │   ├── tests/                 # pytest verification suite
-│   ├── training/              # Leakage-free chronological pipeline
+│   ├── training/              # 4-way purged chronological pipeline
 │   ├── uncertainty/           # CQR calibration, Pinball, CRPS, PICP, MPIW
 │   ├── main.py                # FastAPI entrypoint
 │   └── weather_service.py     # Open-Meteo live/historical client + provenance
 ├── frontend/                  # React 19 + Vite 8 + Tailwind CSS v4 + Recharts + Leaflet/Google Maps
-├── research/                  # 10 research documents, results/ (CSV/JSON), figures/ (10 PNGs)
-└── docs/                      # PROJECT_AUDIT.md, DATA_DICTIONARY.md, DATA_SOURCES.md, IMPLEMENTATION_REPORT.md
+├── research/                  # Phase 1 + Phase 2 Nexus docs, results/ (CSV/JSON), figures/ (14 PNGs)
+└── docs/                      # PROJECT_AUDIT.md, PHASE2_VERIFICATION_REPORT.md, DATA_DICTIONARY.md, DATA_SOURCES.md, IMPLEMENTATION_REPORT.md, PHASE2_IMPLEMENTATION_REPORT.md
 ```
 
 ---
@@ -268,10 +271,12 @@ cd Climate-Digital-Twin
 | :--- | :--- | :--- |
 | `GET` | `/api/digital-twin/state` | Live, ST-GNN+LSTM predicted, and EnKF-updated states across 33 districts |
 | `POST` | `/api/digital-twin/assimilate` | Run Localized EnKF assimilation step and generate revised forecasts |
-| `GET` | `/api/digital-twin/assimilation-eval` | Causal historical EnKF error-reduction evaluation (Experiment 4) |
-| `GET` | `/api/risk/extreme-events` | IMD heatwave, SPI-30/90 meteorological drought, agricultural drought, compound risk & CSI/POD/FAR |
+| `GET` | `/api/digital-twin/assimilation-eval` | Causal historical EnKF vs EMA bias-correction evaluation (Experiment 4) |
+| `GET` | `/api/risk/extreme-events` | Official IMD heatwave, SPI-30/90 meteorological drought, agricultural drought, compound risk & CSI/POD/FAR |
 | `POST` | `/api/scenario`, `/simulate`, `/api/simulation/advanced` | Preserved and advanced multi-hazard What-If sensitivity simulations |
-| `GET` | `/api/research/overview`, `/benchmarks`, `/uncertainty`, `/explainability`, `/graph` | Experiment 1–6 metrics, CQR validation, Integrated Gradients, TreeSHAP & 33-district spatial graph |
+| `GET` | `/api/research/overview`, `/benchmarks`, `/uncertainty`, `/explainability`, `/graph` | Experiment 1–6 multi-seed metrics, CQR validation, Integrated Gradients, TreeSHAP & 33-district spatial graph |
+| `GET` | `/api/nexus/overview`, `/industrial`, `/agricultural`, `/water-stress`, `/compound-risk` | Phase 2 Chhattisgarh Industry–Agriculture–Water Nexus explorers & verified asset registries |
+| `POST` | `/api/nexus/adaptation/simulate` | Counterfactual adaptation scenario analysis (irrigation efficiency & industrial ZLD recycling) |
 
 ---
 
@@ -279,8 +284,9 @@ cd Climate-Digital-Twin
 
 From `backend/`:
 ```bash
-python -m evaluation.run_experiments    # Runs Experiments 1-6 -> research/results/
-python -m evaluation.generate_figures   # Generates 10 figures -> research/figures/
+python -m evaluation.run_experiments        # Runs Phase 2 Experiments 1–6 (3 seeds) -> research/results/
+python -m evaluation.run_nexus_experiments  # Runs Nexus Experiments N1–N5 -> research/results/
+python -m evaluation.generate_figures       # Generates 14 figures -> research/figures/
 ```
 From the repository root:
 ```bash

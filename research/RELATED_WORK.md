@@ -18,16 +18,22 @@ In ClimateTwin AI, masked multi-head Graph Attention is coupled with a 2-layer L
 Deterministic forecasts obscure horizon-dependent error growth and extreme-event likelihoods:
 - **Romano, Y., Patterson, E., & Candès, E. J. (2019).** *Conformalized Quantile Regression.* Advances in Neural Information Processing Systems (NeurIPS 2019), 32. DOI: `https://doi.org/10.48550/arXiv.1905.03222`
 
-By calibrating non-crossing P10/P50/P90 quantile heads using split Conformalized Quantile Regression (CQR) on an isolated chronological validation period, our system provides finite-sample coverage guarantees.
+By calibrating non-crossing P10/P50/P90 quantile heads using split Conformalized Quantile Regression (CQR) on an isolated chronological calibration split (`2023-07-08` to `2024-06-30`) disjoint from early stopping (`val`), our system avoids calibration overfitting.
 
 ## 4. Sequential Data Assimilation for Climate Digital Twins
 Data assimilation closes the loop between predictive models and incoming observations:
 - **Evensen, G. (1994).** *Sequential data assimilation with a nonlinear quasi-geostrophic model using Monte Carlo methods to forecast error statistics.* Journal of Geophysical Research: Oceans, 99(C5), 10143–10162. DOI: `https://doi.org/10.1029/94JC00572`
 - **Gaspari, G., & Cohn, S. E. (1999).** *Construction of correlation functions in two and three dimensions.* Quarterly Journal of the Royal Meteorological Society, 125(554), 723–757. DOI: `https://doi.org/10.1002/qj.49712555417`
 
-We formulate a 231-dimensional ($33 \times 7$) state-space Localized Stochastic Ensemble Kalman Filter with 5th-order Gaspari-Cohn spatial localization ($L=180\,\text{km}$).
+We formulate a 231-dimensional ($33 \times 7$) state-space Localized Stochastic Ensemble Kalman Filter with 5th-order Gaspari-Cohn spatial localization ($L=180\,\text{km}$) benchmarked against causal EMA bias correction.
 
 ## 5. Explainable AI
-- **Sundararajan, M., Taly, A., & Yan, Q. (2017).** *Axiomatic Attribution for Deep Networks.* International Conference on Machine Learning (ICML 2017). DOI: `https://doi.org/10.48550/arXiv.1703.01365`
+- **Sundararajan, M., Taly, A., & Yan, Q. (2017).** *Axiomatic Attribution for Deep Networks.* International Conference on Learning Representations / ICML 2017. DOI: `https://doi.org/10.48550/arXiv.1703.01365`
+- **Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., & Lee, S.-I. (2020).** *From local explanations to global understanding with explainable AI for trees.* Nature Machine Intelligence, 2(1), 56–67. DOI: `https://doi.org/10.1038/s42256-019-0138-9`
 
-Integrated Gradients combined with TreeSHAP and feature-group masking ablation provide axiomatic global, seasonal, and district-level attribution.
+Integrated Gradients combined with TreeSHAP and feature-group masking ablation provide predictive attribution rather than unverified causal proof.
+
+## 6. Compound Climate Events & Sectoral Risk Framing
+- **Zscheischler, J., Westra, S., van den Hurk, B. J. J. M., Seneviratne, S. I., Ward, P. J., Pitman, A., AghaKouchak, A., Bresch, D. N., Leonard, M., Wahl, T., & Zhang, X. (2018).** *Future climate risk from compound events.* Nature Climate Change, 8(6), 469–477. DOI: `https://doi.org/10.1038/s41558-018-0156-3`
+
+Phase 2 extends meteorological forecasts into a coupled **Climate–Industry–Agriculture–Water Nexus** using IPCC Hazard–Exposure–Sensitivity–Adaptive Capacity decomposition, empirical joint heat-drought tail dependence, Kharif paddy crop-calendar vulnerability, and CGWRD/CWC/CGWB water-stress accounting across Chhattisgarh.

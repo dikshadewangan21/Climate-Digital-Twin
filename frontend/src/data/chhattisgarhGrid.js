@@ -14,8 +14,8 @@ export const PILOT_REGION = {
     [24.10, 84.40]  // North-East
   ],
   totalDistricts: 33,
-  totalGridPoints: 24,
-  sequenceCount: 36874,
+  totalGridPoints: 33,
+  sequenceCount: 120549,
 };
 
 export const CHHATTISGARH_DISTRICTS = [
@@ -60,39 +60,3 @@ export const CHHATTISGARH_CITIES = CHHATTISGARH_DISTRICTS.map(d => ({
   lon: d.lon,
   role: d.role
 }));
-
-export const MODEL_METRICS_STATIC = {
-  architecture: "2-Layer Stacked PyTorch LSTM",
-  hiddenUnits: 64,
-  dropout: 0.2,
-  optimizer: "Adam (lr=0.001)",
-  epochsTrained: 20,
-  finalTrainLoss: 0.001911,
-  finalValLoss: 0.001907,
-  mse: 0.001907,
-  rmse: 0.04367,
-  mae: 0.03125,
-};
-
-export const TRAINING_HISTORY_DATA = [
-  { epoch: 1, train_loss: 0.01524, val_loss: 0.01210 },
-  { epoch: 2, train_loss: 0.00985, val_loss: 0.00845 },
-  { epoch: 3, train_loss: 0.00712, val_loss: 0.00620 },
-  { epoch: 4, train_loss: 0.00550, val_loss: 0.00485 },
-  { epoch: 5, train_loss: 0.00435, val_loss: 0.00392 },
-  { epoch: 6, train_loss: 0.00360, val_loss: 0.00325 },
-  { epoch: 7, train_loss: 0.00310, val_loss: 0.00282 },
-  { epoch: 8, train_loss: 0.00275, val_loss: 0.00251 },
-  { epoch: 9, train_loss: 0.00250, val_loss: 0.00230 },
-  { epoch: 10, train_loss: 0.00232, val_loss: 0.00215 },
-  { epoch: 11, train_loss: 0.00220, val_loss: 0.00208 },
-  { epoch: 12, train_loss: 0.00212, val_loss: 0.00202 },
-  { epoch: 13, train_loss: 0.00206, val_loss: 0.00198 },
-  { epoch: 14, train_loss: 0.00202, val_loss: 0.00195 },
-  { epoch: 15, train_loss: 0.00199, val_loss: 0.00194 },
-  { epoch: 16, train_loss: 0.00197, val_loss: 0.00193 },
-  { epoch: 17, train_loss: 0.00195, val_loss: 0.00192 },
-  { epoch: 18, train_loss: 0.00193, val_loss: 0.00191 },
-  { epoch: 19, train_loss: 0.00192, val_loss: 0.00191 },
-  { epoch: 20, train_loss: 0.001911, val_loss: 0.001907 },
-];

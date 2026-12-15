@@ -17,8 +17,11 @@ ClimateTwin AI strictly separates **gridded reanalysis inputs** from **independe
 | **NASA POWER v2 (AG)** | `https://power.larc.nasa.gov/api/temporal/daily/point` | `GWETTOP`, `GWETROOT`, `ALLSKY_SFC_SW_DWN` | 0.5° × 0.625° | `2016-09-13` to `2026-09-13` | Public NASA Open Data (no key required) |
 | **IMD Gridded Rainfall (2025)** | `backend/datasets/raw/rainfall/Rainfall_ind2025_rfp25.grd` | Daily accumulated rainfall (08:30–08:30 IST) | 0.25° × 0.25° | `2025-01-01` to `2025-12-31` | IMD Gridded Data Archive |
 | **IMD Gridded Temperature (2025)** | `backend/datasets/raw/temperature/temperature_2025.grd` | Daily maximum temperature ($T_{\max}$, mean 32.16°C) | 1.0° × 1.0° | `2025-01-01` to `2025-12-31` | IMD Gridded Data Archive |
-| **Open-Meteo Forecast & Previous Runs** | `api.open-meteo.com` & `previous-runs-api.open-meteo.com` | Live weather, 7-day NWP, 2025 historical NWP forecasts | ~9–11 km | Live + 2025 archive | Public API / CC BY 4.0 |
-| **ORNL DAAC MODIS MOD13Q1 v061** | `https://modis.ornl.gov/rst/api/v1/MOD13Q1` | `250m_16_days_NDVI` (scale 0.0001) | 250 m / 16-day | Optional / Configurable (`2025`) | NASA EOSDIS / ORNL DAAC Public REST API |
+| **Open-Meteo Forecast & Previous Runs** | `api.open-meteo.com` & `previous-runs-api.open-meteo.com` | Live weather, 7-day NWP, 2025 fair `previous_day1`/`previous_day3` hourly NWP forecasts | ~9–11 km | Live + 2025 archive | Public API / CC BY 4.0 |
+| **ORNL DAAC MODIS MOD13Q1 v061** | `https://modis.ornl.gov/rst/api/v1/MOD13Q1` | `250m_16_days_NDVI` (`759` composites, 33 districts) | 250 m / 16-day | Optional / Cached (`2025`) | NASA EOSDIS / ORNL DAAC Public REST API |
+| **Industrial Statutory Registries** | MoEFCC EC / CEA / Ministry of Coal / NTPC / SAIL / SECL / GEM | Capacity (MW/MTPA), coordinates, status, water source for 16 facilities | Point centroids | 2024–2025 | Public Government / Regulatory Disclosures |
+| **CGWRD / CWC / CGWB Water Data** | `cgwrd.in`, `cwc.gov.in`, CGWB March 2024 | 5 basin catchments, 3 CWC reservoir FRL volumes, state groundwater extraction (`47.32%`) | Basin / State | March 2024 / Basin Norms | Official GoCG & Govt. of India Water Records |
+| **Dept. of Agriculture CG / DES** | `data.desagri.gov.in`, `revenue.cg.nic.in` | State paddy area (~3.7–3.8 M ha) + 6 district benchmarks (full 33-district bifurcation APY flagged incomplete) | State / District refs | Published Ref Series | Official Agricultural Statistics |
 
 ---
 

@@ -1,0 +1,34 @@
+district_id,district_name,lat,lon,basin,p_heat_excess_hist,p_dry_deficit_hist,p_joint_heat_dry_hist,tail_dependence_lm,p_heavy_rain_64_5mm_hist,climate_compound_mean,climate_compound_p95,industrial_vuln_index,agricultural_stress_index,shared_water_stress_combined,prob_coupled_ag,prob_coupled_ind,prob_coupled_water,compound_nexus_index,risk_tier,verified_facilities
+korba,Korba,22.35,82.68,Mahanadi,0.1347,0.2647,0.0786,2.204,0.0047,14.83,52.73,61.21,9.27,68.83,0.0577,0.3811,0.2582,56.74,Severe Multi-Sector Hotspot,8
+durg,Durg,21.19,81.28,Mahanadi,0.1221,0.2516,0.0698,2.273,0.0055,15.95,51.87,64.29,8.77,40.93,0.0542,0.3972,0.1506,51.57,High Nexus Risk,1
+bilaspur,Bilaspur,22.08,82.15,Mahanadi,0.1328,0.2486,0.0777,2.356,0.0038,13.96,51.62,61.75,7.44,46.75,0.0462,0.3836,0.169,51.14,High Nexus Risk,1
+raipur,Raipur,21.25,81.63,Mahanadi,0.115,0.2573,0.0712,2.406,0.0038,15.51,51.63,58.65,9.67,37.46,0.0605,0.3667,0.1384,48.73,High Nexus Risk,1
+janjgir-champa,Janjgir-Champa,22.01,82.58,Mahanadi,0.1317,0.2628,0.0824,2.381,0.0052,13.81,50.7,59.59,7.65,39.79,0.0468,0.3647,0.1418,48.03,High Nexus Risk,1
+sakti,Sakti,22.03,82.96,Mahanadi,0.1224,0.2806,0.0747,2.177,0.0047,14.77,49.83,62.02,8.6,39.39,0.0504,0.3636,0.1394,48.0,High Nexus Risk,1
+raigarh,Raigarh,21.9,83.4,Mahanadi,0.1289,0.2639,0.0709,2.084,0.006,14.39,46.33,63.3,9.59,44.55,0.0517,0.341,0.1491,46.82,High Nexus Risk,3
+sukma,Sukma,18.39,81.66,Godavari,0.0813,0.3134,0.0542,2.127,0.0068,21.14,60.1,,19.52,34.36,0.1371,0.0,0.1577,27.32,Lower Exposure,0
+gariaband,Gariaband,20.63,82.06,Mahanadi,0.1131,0.2639,0.0657,2.202,0.0057,16.99,57.9,,12.55,42.7,0.0858,0.0,0.1795,24.98,Lower Exposure,0
+bijapur,Bijapur,18.85,80.83,Godavari,0.11,0.3137,0.072,2.085,0.0096,19.59,59.31,,17.32,31.29,0.1195,0.0,0.1396,24.24,Lower Exposure,0
+kondagaon,Kondagaon,19.59,81.67,Godavari,0.1002,0.3033,0.0657,2.162,0.0055,17.16,57.33,,16.1,33.97,0.1084,0.0,0.1457,23.83,Lower Exposure,0
+khairagarh-chhuikhadan-gandai,Khairagarh-Chhuikhadan-Gandai,21.42,80.98,Mahanadi,0.141,0.2677,0.0813,2.154,0.0038,16.98,55.64,,9.0,43.31,0.0587,0.0,0.1703,21.9,Lower Exposure,0
+mahasamund,Mahasamund,21.1,82.1,Mahanadi,0.1076,0.2302,0.0537,2.166,0.0055,15.08,52.05,,11.12,42.6,0.068,0.0,0.1607,21.78,Lower Exposure,0
+narayanpur,Narayanpur,19.72,81.25,Godavari,0.1257,0.3104,0.0816,2.091,0.0055,17.96,53.89,,15.82,32.27,0.0992,0.0,0.1309,21.71,Lower Exposure,0
+kanker,Kanker,20.27,81.49,Mahanadi,0.1188,0.2477,0.0635,2.158,0.0052,16.4,53.52,,10.84,40.79,0.0681,0.0,0.1574,21.47,Lower Exposure,0
+kabirdham,Kabirdham,22.01,81.22,Mahanadi,0.1454,0.2787,0.0849,2.095,0.0027,16.72,54.86,,9.08,42.19,0.058,0.0,0.1639,21.23,Lower Exposure,0
+dantewada,Dantewada,18.9,81.35,Godavari,0.1024,0.2543,0.0602,2.313,0.006,16.17,50.73,,16.13,32.71,0.0979,0.0,0.1263,21.19,Lower Exposure,0
+dhamtari,Dhamtari,20.71,81.55,Mahanadi,0.1125,0.2321,0.055,2.107,0.0055,15.87,53.1,,11.79,38.6,0.073,0.0,0.1492,21.13,Lower Exposure,0
+bastar,Bastar,19.06,82.02,Godavari,0.0955,0.2959,0.0597,2.111,0.0071,16.03,55.94,,15.19,29.45,0.0991,0.0,0.1227,20.97,Lower Exposure,0
+bemetara,Bemetara,21.72,81.53,Mahanadi,0.1251,0.2661,0.0704,2.113,0.003,15.62,53.83,,9.05,41.61,0.0568,0.0,0.1588,20.66,Lower Exposure,0
+balod,Balod,20.73,81.2,Mahanadi,0.1158,0.2562,0.0616,2.076,0.0049,16.46,52.52,,10.31,39.87,0.0629,0.0,0.1505,20.39,Lower Exposure,0
+rajnandgaon,Rajnandgaon,21.1,81.03,Mahanadi,0.1183,0.2743,0.0709,2.186,0.0055,16.01,50.71,,8.89,43.97,0.0531,0.0,0.1586,20.33,Lower Exposure,0
+mohla-manpur-ambagarh-chowki,Mohla-Manpur-Ambagarh Chowki,20.45,80.85,Mahanadi,0.121,0.2529,0.0662,2.165,0.0047,15.52,51.91,,8.93,41.97,0.0545,0.0,0.1547,20.08,Lower Exposure,0
+mungeli,Mungeli,22.07,81.69,Mahanadi,0.1306,0.2513,0.0684,2.086,0.0038,14.72,51.9,,8.1,42.77,0.0489,0.0,0.1564,19.77,Lower Exposure,0
+korea,Korea,23.25,82.55,Ganga,0.1426,0.2937,0.0824,1.967,0.0014,15.61,55.12,,11.09,34.23,0.07,0.0,0.1359,19.64,Lower Exposure,0
+gaurela-pendra-marwahi,Gaurela-Pendra-Marwahi,22.75,81.9,Mahanadi,0.1451,0.274,0.086,2.162,0.0033,14.13,54.54,,8.15,39.54,0.0522,0.0,0.1515,19.58,Lower Exposure,0
+manendragarh-chirmiri-bharatpur,Manendragarh-Chirmiri-Bharatpur,23.2,82.35,Ganga,0.1366,0.2702,0.0731,1.98,0.0011,14.94,54.91,,9.77,32.88,0.0615,0.0,0.1286,18.22,Lower Exposure,0
+baloda-bazar,Baloda Bazar-Bhatapara,21.66,82.16,Mahanadi,0.1147,0.2404,0.0662,2.403,0.0041,13.99,48.94,,8.05,40.71,0.0477,0.0,0.141,18.2,Lower Exposure,0
+surajpur,Surajpur,23.21,82.86,Ganga,0.1399,0.2861,0.0766,1.915,0.0022,14.58,52.46,,9.73,34.57,0.058,0.0,0.1297,18.02,Lower Exposure,0
+sarangarh-bilaigarh,Sarangarh-Bilaigarh,21.59,83.08,Mahanadi,0.1158,0.2617,0.0714,2.358,0.0057,14.5,47.22,,9.06,38.4,0.0515,0.0,0.13,17.48,Lower Exposure,0
+balrampur,Balrampur-Ramanujganj,23.8,83.7,Ganga,0.1544,0.2718,0.0805,1.918,0.0033,13.74,47.5,,9.33,34.07,0.0504,0.0,0.1163,16.09,Lower Exposure,0
+jashpur,Jashpur,22.89,84.14,Mahanadi,0.1511,0.3359,0.1027,2.023,0.0036,13.48,42.8,,10.32,35.4,0.0509,0.0,0.1113,15.65,Lower Exposure,0
+surguja,Surguja,23.12,83.2,Ganga,0.1369,0.2855,0.0794,2.031,0.0038,14.09,48.1,,9.97,29.28,0.0554,0.0,0.1018,15.15,Lower Exposure,0

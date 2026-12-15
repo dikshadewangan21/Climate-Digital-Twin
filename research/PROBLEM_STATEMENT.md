@@ -1,11 +1,12 @@
-# Problem Statement
+# Problem Statement (Phase 2 Multi-Sector Scope)
 
-Chhattisgarh spans three distinct agro-climatic and physiographic zones—the **Northern Hills** (Surguja, Jashpur, Balrampur, Korea), the **Central Mahanadi Plains** (Raipur, Durg, Bilaspur, Janjgir-Champa), and the **Bastar Plateau** (Bastar, Bijapur, Dantewada, Sukma)—where paddy-dominated rainfed agriculture and rural populations face intensifying pre-monsoon heatwaves, monsoon breaks, and compound heat-drought stress.
+Chhattisgarh spans three distinct agro-climatic zones—the **Northern Hills** (Surguja, Jashpur, Balrampur, Korea), the **Central Mahanadi Plains** (Raipur, Durg, Bilaspur, Janjgir-Champa, Dhamtari, Raigarh), and the **Bastar Plateau** (Bastar, Bijapur, Dantewada, Sukma)—supporting **3.7–3.8 million hectares of predominantly Kharif paddy cultivation** alongside India's densest concentration of pit-head coal mines, supercritical thermal power plants, and integrated steel complexes.
 
-Despite advances in numerical weather prediction (NWP) and deep learning, current regional decision-support platforms suffer from five critical scientific gaps:
+Current regional climate platforms suffer from six coupled research gaps:
 
-1. **Spatial Independence Assumption:** Treating each district independently ignores synoptic advection, monsoon trough propagation, and orographic gradients across adjacent districts, degrading performance particularly under sparse or held-out monitoring conditions.
-2. **Deterministic Point Forecasts Without Calibrated Uncertainty:** Single-value predictions conceal forecast error growth from 1-day to 7-day lead times and fail to quantify extreme-threshold exceedance probabilities (e.g., $P(T_{\max} \ge 40^\circ\text{C})$).
-3. **Open-Loop Forecasting Without State Assimilation:** Static ML models do not sequentially correct their internal state using incoming live meteorological observations, allowing prior drift to propagate into subsequent forecasts.
-4. **Disconnected Data Modalities & Unverified Evaluation:** Reanalysis, soil moisture, satellite vegetation/wetness indices, and IMD station-gridded reference data are rarely harmonized with explicit accumulation-period alignment, quality flags, and leakage-free chronological splits.
-5. **Opaque Black-Box Advisories:** Decision makers lack transparent attribution explaining *why* a district faces elevated temperature, rainfall deficit, or compound heat-drought risk.
+1. **Spatial Independence Assumption in Weather Models:** Point-wise models ignore synoptic heat advection, monsoon trough movement, and cross-district moisture gradients across neighboring nodes.
+2. **Validation–Calibration Data Reuse & Unfair NWP Comparisons:** Reusing early-stopping validation sets for conformal quantile calibration or comparing ML forecasts against day-0 reanalysis-matched NWP feeds obscures true uncertainty and lead-time skill.
+3. **Open-Loop State Drift Without Assimilation Benchmarks:** Real-time forecast loops rarely assimilate incoming observations causally or benchmark sequential EnKF updates against simpler bias-correction baselines.
+4. **Siloed Climate Risk Assessment Ignoring Industrial Exposure:** Standard meteorological advisories overlook the climate vulnerability of wet-cooled thermal plants, open-cast coal mines, and steel corridors (Korba, Bhilai/Durg, Raigarh, Raipur) exposed to intensifying $T_{\max} \ge 40^\circ\text{C}$ heatwaves and monsoon cloudbursts.
+5. **Crop-Calendar Blind Agricultural Indices:** Season-averaged drought metrics fail to differentiate water-establishment sensitivity during nursery/transplanting (Jun–Jul) from extreme heat spikelet sterility during paddy flowering (Oct–Nov).
+6. **Disconnected Industrial–Agricultural Water Competition:** Irrigation commands and heavy industry co-depend on the **Mahanadi (Hasdeo, Sheonath, Upper Mahanadi)** river systems (`1.13 BCM` documented industrial allocation vs. `>1.7 M ha` irrigation command), yet multi-sector compound risk and joint adaptation pathways remain unquantified in existing regional digital twins.

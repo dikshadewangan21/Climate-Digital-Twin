@@ -1,0 +1,7 @@
+regime_id,label,description,state_mean_stress,industrial_corridor_mean_stress,districts_high_stress_ge60
+normal_rainfall,1. Normal Rainfall Baseline,Climatological seasonal rainfall & baseline irrigation/industrial withdrawals.,26.0,29.99,0
+reduced_monsoon_20pct,2. Reduced Monsoon Rainfall (-20%),20% monsoon deficit lowering surface runoff and increasing supplemental irrigation draft.,34.3,39.24,0
+high_agri_demand,3. High Agricultural Irrigation Demand (+20%),Expanded summer paddy / delayed monsoon irrigation requirement (+20% agricultural draft).,30.79,34.68,0
+high_ind_demand,4. High Industrial Water Demand (+25%),Thermal capacity expansion and peak cooling evaporative losses (+25% industrial demand).,26.51,31.62,0
+combined_pressure,5. Combined Industry–Agriculture Pressure,Simultaneous -20% monsoon supply with +20% agricultural and +25% industrial demand.,39.13,45.39,1
+improved_water_efficiency,6. Improved Water Efficiency (Under Stress),Combined physical stress mitigated by 25% irrigation efficiency (SRI/AWD) + 30% industrial water recycling.,29.19,33.53,0

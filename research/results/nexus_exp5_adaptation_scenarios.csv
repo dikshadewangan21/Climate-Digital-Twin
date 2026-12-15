@@ -1,0 +1,6 @@
+scenario_id,temp_delta_c,rain_delta_pct,soil_moisture_stress_pct,irrigation_efficiency_gain_pct,industrial_recycling_gain_pct,state_water_stress,state_ag_stress,state_compound_risk,priority_corridor_compound_risk,compound_mitigation_vs_unmitigated,reservoir_storage_factor
+S1_Moderate_Heat_Drought_No_Adapt,1.0,-10.0,-8.0,0.0,0.0,30.28,20.53,33.45,61.88,0.0,
+S2_Severe_Compound_No_Adapt,2.0,-20.0,-15.0,0.0,0.0,35.64,29.91,45.19,75.52,0.0,
+S3_Severe_With_Irrigation_Eff_Only,2.0,-20.0,-15.0,25.0,0.0,28.64,28.13,41.56,73.94,3.63,
+S4_Severe_With_Industrial_ZLD_Only,2.0,-20.0,-15.0,0.0,30.0,34.92,29.91,44.49,72.63,0.7,
+S5_Severe_Joint_Agri_Ind_Adaptation,2.0,-20.0,-15.0,25.0,30.0,26.59,28.13,40.33,70.48,4.24,1.05

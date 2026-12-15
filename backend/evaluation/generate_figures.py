@@ -417,20 +417,137 @@ def fig10_extreme_events_and_assimilation(master: dict[str, Any]) -> Path:
     axes[0].grid(True, alpha=0.3)
     axes[0].legend(fontsize=8)
 
-    w = 0.35
+    w = 0.27
     x2 = np.arange(len(df_as))
-    axes[1].bar(x2 - w / 2, df_as["tmax_mae_before"], width=w, color="#94a3b8", label="Before Assimilation")
-    axes[1].bar(x2 + w / 2, df_as["tmax_mae_after_enkf"], width=w, color="#16a34a", label="After EnKF Update")
+    axes[1].bar(x2 - w, df_as["tmax_mae_before"], width=w, color="#94a3b8", label="No Assimilation")
+    if "tmax_mae_bias_corr" in df_as.columns:
+        axes[1].bar(x2, df_as["tmax_mae_bias_corr"], width=w, color="#f59e0b", label="Causal EMA Bias-Corr")
+    axes[1].bar(x2 + w, df_as["tmax_mae_after_enkf"], width=w, color="#16a34a", label="Localized EnKF Update")
     axes[1].set_xticks(x2)
     axes[1].set_xticklabels([f"{h}d" for h in df_as["horizon_days"]])
     axes[1].set_xlabel("Forecast Horizon")
     axes[1].set_ylabel("Tmax MAE (°C)")
-    axes[1].set_title("Experiment 4: Digital Twin EnKF Error Reduction")
+    axes[1].set_title("Experiment 4: Digital Twin EnKF vs Bias-Correction")
     axes[1].grid(axis="y", alpha=0.3)
-    axes[1].legend()
+    axes[1].legend(fontsize=8)
 
     fig.tight_layout()
     out = FIG_DIR / "fig10_extreme_events_evaluation.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig11_industrial_vulnerability() -> Path | None:
+    p_csv = RESULTS_DIR / "nexus_exp1_industrial_vulnerability.csv"
+    if not p_csv.exists():
+        return None
+    df = pd.read_csv(p_csv).sort_values("vulnerability_index", ascending=True)
+    fig, ax = plt.subplots(figsize=(11.5, 6.4))
+    colors = [
+        "#ef4444" if c == "coal_mine" else
+        "#f97316" if c == "thermal_power" else
+        "#0284c7" if c == "integrated_steel" else
+        "#9333ea" if c == "aluminium_smelter_cpp" else "#eab308"
+        for c in df["category"]
+    ]
+    bars = ax.barh(df["name"], df["vulnerability_index"], color=colors, edgecolor="#1e293b", linewidth=0.5)
+    for bar, v in zip(bars, df["vulnerability_index"]):
+        ax.text(v + 0.6, bar.get_y() + bar.get_height() / 2, f"{v:.1f}", va="center", fontsize=8)
+    ax.set_xlim(0, 92)
+    ax.set_xlabel("IPCC H-E-S-AC Industrial Climate Vulnerability Index (0–100)")
+    ax.set_title("Nexus N1: Climate Vulnerability Across 16 Verified Chhattisgarh Industrial Facilities")
+    ax.grid(axis="x", alpha=0.3)
+    fig.tight_layout()
+    out = FIG_DIR / "fig11_industrial_vulnerability.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig12_agricultural_crop_stages(nexus: dict[str, Any]) -> Path:
+    st = pd.DataFrame(nexus["exp_n2_agricultural"]["state_stage_summary"])
+    df_d = pd.read_csv(RESULTS_DIR / "nexus_exp2_agricultural_stress.csv").head(12)
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    x = np.arange(len(st))
+    w = 0.36
+    axes[0].bar(x - w / 2, st["state_mean_stress"], width=w, color="#10b981", label="33-District Mean")
+    axes[0].bar(x + w / 2, st["state_max_stress"], width=w, color="#f59e0b", label="Peak District Stress")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([s.replace(" (", "\n(") for s in st["label"]], fontsize=8, rotation=12)
+    axes[0].set_ylabel("Phenological Stress Index (0–100)")
+    axes[0].set_title("Nexus N2: Kharif Paddy Growth-Stage Climate Stress")
+    axes[0].legend()
+    axes[0].grid(axis="y", alpha=0.3)
+
+    axes[1].barh(df_d["district_name"][::-1], df_d["kharif_stress_index"][::-1], color="#059669", label="Kharif Stage Index")
+    axes[1].set_xlabel("Mean Kharif Stress Index (0–100)")
+    axes[1].set_title("Top 12 Vulnerable Kharif Paddy Districts (2024–2026)")
+    axes[1].grid(axis="x", alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig12_agricultural_crop_stages.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig13_shared_water_stress_regimes(nexus: dict[str, Any]) -> Path:
+    df_r = pd.DataFrame(nexus["exp_n3_water_stress"]["regime_comparison"])
+    df_w = pd.read_csv(RESULTS_DIR / "nexus_exp3_water_stress_districts.csv").head(10)
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    x = np.arange(len(df_r))
+    axes[0].plot(x, df_r["state_mean_stress"], marker="o", lw=2.2, color="#0284c7", label="33-District Mean")
+    axes[0].plot(x, df_r["industrial_corridor_mean_stress"], marker="s", lw=2.2, color="#f97316", label="Industrial Corridors")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([f"R{i+1}" for i in x])
+    axes[0].set_xlabel("Hydro-Climatic & Demand Regime (R1 Normal -> R5 Combined -> R6 Efficiency)")
+    axes[0].set_ylabel("Demand/Supply Water Stress Proxy (0–100)")
+    axes[0].set_title("Nexus N3: Shared Industry–Agriculture Water Stress Regimes")
+    axes[0].legend()
+    axes[0].grid(True, alpha=0.3)
+
+    y_pos = np.arange(len(df_w))
+    h = 0.36
+    axes[1].barh(y_pos + h / 2, df_w["combined_stress"][::-1], height=h, color="#e11d48", label="Combined Pressure (R5)")
+    axes[1].barh(y_pos - h / 2, df_w["efficiency_stress"][::-1], height=h, color="#10b981", label="Improved Efficiency (R6)")
+    axes[1].set_yticks(y_pos)
+    axes[1].set_yticklabels(df_w["district_name"][::-1], fontsize=8.5)
+    axes[1].set_xlabel("Water Stress Proxy (0–100)")
+    axes[1].set_title("Top 10 Basin Hotspots: R5 Combined vs R6 Efficiency Mitigation")
+    axes[1].legend(fontsize=8)
+    axes[1].grid(axis="x", alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig13_shared_water_stress_regimes.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig14_compound_nexus_and_adaptation(nexus: dict[str, Any]) -> Path:
+    df_c = pd.read_csv(RESULTS_DIR / "nexus_exp4_compound_risk.csv").head(10)
+    df_a = pd.DataFrame(nexus["exp_n5_adaptation"])
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    axes[0].barh(df_c["district_name"][::-1], df_c["compound_nexus_index"][::-1], color="#be123c")
+    axes[0].set_xlabel("Probabilistic Multi-Sector Nexus Index (0–100)")
+    axes[0].set_title("Nexus N4: Top 10 Compound Climate–Industry–Agri Hotspots")
+    axes[0].grid(axis="x", alpha=0.3)
+
+    x = np.arange(len(df_a))
+    axes[1].bar(x, df_a["state_compound_risk"], width=0.45, color=["#f59e0b", "#ef4444", "#3b82f6", "#0ea5e9", "#10b981"])
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels([f"S{i+1}" for i in x])
+    axes[1].set_xlabel("Adaptation Scenario (S1 Mod -> S2 Severe -> S3 Irr -> S4 Ind -> S5 Joint)")
+    axes[1].set_ylabel("Statewide Mean Compound Risk (0–100)")
+    axes[1].set_title("Nexus N5: Counterfactual Sensitivity & Adaptation Scenarios")
+    axes[1].grid(axis="y", alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig14_compound_nexus_and_adaptation.png"
     fig.savefig(out)
     plt.close(fig)
     return out
@@ -451,6 +568,17 @@ def generate_all_figures() -> list[str]:
         fig09_uncertainty_calibration(master),
         fig10_extreme_events_and_assimilation(master),
     ]
+    nexus_json = RESULTS_DIR / "nexus_experiments_results.json"
+    if nexus_json.exists():
+        nexus = json.loads(nexus_json.read_text(encoding="utf-8"))
+        for maybe_p in (
+            fig11_industrial_vulnerability(),
+            fig12_agricultural_crop_stages(nexus),
+            fig13_shared_water_stress_regimes(nexus),
+            fig14_compound_nexus_and_adaptation(nexus),
+        ):
+            if maybe_p is not None:
+                generated.append(maybe_p)
     return [str(p) for p in generated]
 
 

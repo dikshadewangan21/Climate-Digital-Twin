@@ -157,7 +157,7 @@ def _load_fused_df() -> pd.DataFrame:
 def _get_risk_engine() -> RegionalClimatologyRiskEngine:
     if "risk_engine" not in _CACHE:
         df = _load_fused_df()
-        eng = RegionalClimatologyRiskEngine().fit(df, train_end="2022-12-31")
+        eng = RegionalClimatologyRiskEngine().fit(df, train_end="2022-06-30")
         _CACHE["risk_engine"] = eng
     return _CACHE["risk_engine"]
 
@@ -328,6 +328,7 @@ def research_benchmarks():
     master = _load_master_results()
     return {
         "exp1_model_comparison": master["exp1_model_comparison"],
+        "exp1_multiseed_summary": master.get("exp1_multiseed_summary", []),
         "exp2_horizon_comparison": master["exp2_horizon_comparison"],
         "exp3_spatial_generalization": master["exp3_spatial_generalization"],
         "exp6_ablation_study": master["exp6_ablation_study"],

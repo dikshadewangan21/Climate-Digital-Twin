@@ -318,11 +318,21 @@ export const ResearchAnalyticsPage = () => {
                 </span>
               </div>
               {overview?.nwp_2025_comparison && (
-                <div className="flex justify-between">
-                  <span className="text-slate-400">2025 NWP vs ST-GNN+LSTM (1d Tmax MAE):</span>
-                  <span className="font-mono text-amber-300">
-                    NWP {overview.nwp_2025_comparison.nwp_tmax_mae}°C vs ST-GNN {overview.nwp_2025_comparison.stgnn_tmax_mae}°C
-                  </span>
+                <div className="space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">2025 Fair 1d NWP vs ST-GNN+LSTM (Tmax MAE):</span>
+                    <span className="font-mono text-amber-300">
+                      NWP {overview.nwp_2025_comparison.lead_1d?.nwp_prev1d_tmax_mae ?? overview.nwp_2025_comparison.nwp_tmax_mae}°C vs ST-GNN {overview.nwp_2025_comparison.lead_1d?.stgnn_1d_tmax_mae ?? overview.nwp_2025_comparison.stgnn_tmax_mae}°C
+                    </span>
+                  </div>
+                  {overview.nwp_2025_comparison.lead_3d && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">2025 Fair 3d NWP vs ST-GNN+LSTM (Tmax MAE):</span>
+                      <span className="font-mono text-amber-300">
+                        NWP {overview.nwp_2025_comparison.lead_3d.nwp_prev3d_tmax_mae}°C vs ST-GNN {overview.nwp_2025_comparison.lead_3d.stgnn_3d_tmax_mae}°C
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

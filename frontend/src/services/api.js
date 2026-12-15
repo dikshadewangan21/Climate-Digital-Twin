@@ -394,6 +394,84 @@ export const runAdvancedScenario = async ({
   }
 };
 
+// Climate-Industry-Agriculture Nexus (Phase 2)
+export const getNexusOverview = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/overview', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Nexus overview unavailable' };
+  }
+};
+
+export const getNexusIndustrial = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/industrial', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Industrial vulnerability data unavailable' };
+  }
+};
+
+export const getNexusAgricultural = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/agricultural', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Agricultural stress data unavailable' };
+  }
+};
+
+export const getNexusWaterStress = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/water-stress', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Shared water stress data unavailable' };
+  }
+};
+
+export const getNexusCompoundRisk = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/compound-risk', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Compound nexus risk data unavailable' };
+  }
+};
+
+export const simulateNexusAdaptation = async ({
+  tempDeltaC = 1.5,
+  rainDeltaPct = -15.0,
+  soilMoistureStressPct = -10.0,
+  irrigationEfficiencyGainPct = 20.0,
+  industrialRecyclingGainPct = 25.0,
+  reservoirStorageFactor = 1.0,
+}) => {
+  try {
+    const response = await apiClient.post('/api/nexus/adaptation/simulate', {
+      temp_delta_c: tempDeltaC,
+      rain_delta_pct: rainDeltaPct,
+      soil_moisture_stress_pct: soilMoistureStressPct,
+      irrigation_efficiency_gain_pct: irrigationEfficiencyGainPct,
+      industrial_recycling_gain_pct: industrialRecyclingGainPct,
+      reservoir_storage_factor: reservoirStorageFactor,
+    }, { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Adaptation simulation failed' };
+  }
+};
+
+export const getNexusExperiments = async () => {
+  try {
+    const response = await apiClient.get('/api/nexus/experiments', { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Nexus experiment outputs unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -424,6 +502,13 @@ export default {
   getAssimilationEvaluation,
   getExtremeRiskEvents,
   runAdvancedScenario,
+  getNexusOverview,
+  getNexusIndustrial,
+  getNexusAgricultural,
+  getNexusWaterStress,
+  getNexusCompoundRisk,
+  simulateNexusAdaptation,
+  getNexusExperiments,
   API_BASE_URL,
 };
 
