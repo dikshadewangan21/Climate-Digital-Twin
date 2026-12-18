@@ -70,9 +70,9 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
   const aqiRange = impacts?.aqi_improvement_pct_range || [0, 0];
 
   return (
-    <div className="p-6 rounded-3xl bg-slate-900/90 border border-purple-500/30 space-y-5 shadow-xl shadow-purple-950/10">
-      {/* Mandatory Disclaimer Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-purple-950/60 border border-purple-400/40 text-purple-100 text-xs">
+    <section className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-5">
+      {/* Mandatory Scientific Simulation Callout */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 border-l-4 border-l-purple-400 text-slate-200 text-xs">
         <div className="flex items-center gap-2 font-bold">
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{result?.disclaimer || 'Scenario Simulation — Not an Official Forecast'}</span>
@@ -83,17 +83,17 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
       </div>
 
       {/* Title Row */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-3 border-b border-slate-800/80">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-[11px] font-bold">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-400/30 text-purple-300 text-[10px] font-bold uppercase tracking-wider">
             <Factory className="w-3.5 h-3.5" />
-            <span>DIGITAL TWIN SANDBOX — CHHATTISGARH INDUSTRIAL MITIGATION</span>
+            <span>Digital Twin Sandbox — Industrial Mitigation</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
+          <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
             Industry–Climate–Mitigation Sandbox ({result?.hub_name || 'Korba Thermal Belt'})
           </h2>
           <p className="text-xs text-slate-400">
-            Interactive formula-based counterfactual sandbox for Chhattisgarh&apos;s high-emission industrial belts (Korba, Raigarh, Bhilai–Durg, Raipur Siltara/Urla).
+            Interactive formula-based counterfactual sandbox for Chhattisgarh&apos;s high-emission industrial corridors (Korba, Raigarh, Bhilai–Durg, Raipur Siltara/Urla).
           </p>
         </div>
 
@@ -111,8 +111,8 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
               onClick={() => setSelectedHubId(hub.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                 selectedHubId === hub.id
-                  ? 'bg-purple-500 text-white border-purple-400'
-                  : 'bg-slate-950/70 text-slate-300 border-slate-700 hover:border-slate-500'
+                  ? 'bg-purple-500 text-white border-purple-400 shadow-sm shadow-purple-500/20'
+                  : 'bg-slate-950/75 text-slate-300 border-slate-800 hover:border-slate-600'
               }`}
             >
               {hub.label}
@@ -122,23 +122,23 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
       </div>
 
       {activeHubMeta?.summary && (
-        <div className="text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <span>{activeHubMeta.summary}</span>
-          <span className="font-mono text-[11px] text-cyan-300">
+          <span className="font-mono metric-num text-[11px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-cyan-300">
             Verified Sites: {(result?.verified_facilities || activeHubMeta.verified_facilities || []).length}
           </span>
         </div>
       )}
 
-      {/* Sliders & Load-Shift Toggle */}
+      {/* Sliders & Load-Shift Console */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-200">
             <span className="flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-purple-400" />
               Emission Reduction
             </span>
-            <span className="font-mono text-purple-300">{emissionReduction}%</span>
+            <span className="font-mono metric-num text-purple-300 font-bold">{emissionReduction}%</span>
           </div>
           <input
             type="range"
@@ -149,20 +149,20 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
             onChange={(e) => setEmissionReduction(Number(e.target.value))}
             className="w-full accent-purple-400 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+          <div className="flex justify-between text-[10px] text-slate-500 font-mono metric-num">
             <span>0% (BAU)</span>
             <span>25%</span>
             <span>50% Cap</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-200">
             <span className="flex items-center gap-1.5">
               <Trees className="w-3.5 h-3.5 text-emerald-400" />
               Urban/Industrial Green-Belt
             </span>
-            <span className="font-mono text-emerald-300">+{greenBeltIncrease}%</span>
+            <span className="font-mono metric-num text-emerald-300 font-bold">+{greenBeltIncrease}%</span>
           </div>
           <input
             type="range"
@@ -173,14 +173,14 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
             onChange={(e) => setGreenBeltIncrease(Number(e.target.value))}
             className="w-full accent-emerald-400 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+          <div className="flex justify-between text-[10px] text-slate-500 font-mono metric-num">
             <span>+0%</span>
             <span>+15%</span>
             <span>+30% Canopy</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between gap-2">
+        <div className="p-4 rounded-xl bg-slate-950/75 border border-slate-800/90 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-200">
             <span className="flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-400" />
@@ -199,19 +199,19 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
             </button>
           </div>
           <p className="text-[11px] text-slate-400">
-            Shifts slag-quenching & peaking furnace/boiler loads outside 12:00–16:00 IST solar peak.
+            Shifts slag-quenching &amp; peaking furnace/boiler loads outside 12:00–16:00 IST solar peak.
           </p>
         </div>
       </div>
 
       {/* Before-vs-After Comparison Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-950/85 border border-slate-800 hover:border-cyan-500/35 transition-colors space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
             <ThermometerSnowflake className="w-4 h-4" />
             <span>Localized UHI Cooling Delta</span>
           </div>
-          <div className="flex items-baseline justify-between font-mono">
+          <div className="flex items-baseline justify-between font-mono metric-num">
             <span className="text-xs text-slate-400">
               {before.temperature_c ?? '--'}°C → <strong className="text-white">{after.temperature_c ?? '--'}°C</strong>
             </span>
@@ -224,12 +224,12 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-950/85 border border-slate-800 hover:border-emerald-500/35 transition-colors space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
             <Wind className="w-4 h-4" />
             <span>AQI Proxy Improvement Range</span>
           </div>
-          <div className="flex items-baseline justify-between font-mono">
+          <div className="flex items-baseline justify-between font-mono metric-num">
             <span className="text-xs text-slate-400">
               Proxy {before.aqi_proxy ?? '--'} → <strong className="text-white">{after.aqi_proxy_mid ?? '--'}</strong>
             </span>
@@ -242,12 +242,12 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+        <div className="p-4 rounded-xl bg-slate-950/85 border border-slate-800 hover:border-purple-500/35 transition-colors space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-purple-300">
             <Activity className="w-4 h-4" />
             <span>Heat-Pollution Stress Index</span>
           </div>
-          <div className="flex items-baseline justify-between font-mono">
+          <div className="flex items-baseline justify-between font-mono metric-num">
             <span className="text-xs text-slate-400">
               {before.heat_pollution_stress_index ?? '--'} → <strong className="text-white">{after.heat_pollution_stress_index ?? '--'}</strong> /100
             </span>
@@ -288,7 +288,7 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
           compact
         />
       )}
-    </div>
+    </section>
   );
 };
 

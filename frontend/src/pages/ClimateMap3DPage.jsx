@@ -262,15 +262,15 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
         </div>
       </div>
 
-      {/* Layer Selector Pills */}
-      <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+      {/* Layer Selector Bar */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800/90 shadow-lg space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
             <Layers className="w-4 h-4 text-cyan-400" />
-            <span>3D Climate & Risk Layers (9 Selectable Fields)</span>
+            <span>3D Climate &amp; Risk Layers (9 Fields)</span>
           </div>
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            <span>Extrusion Scale: <strong className="text-white font-mono">{heightExaggeration.toFixed(1)}x</strong></span>
+          <div className="flex items-center gap-3 text-xs text-slate-400 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800">
+            <span>Extrusion Scale: <strong className="text-white font-mono metric-num">{heightExaggeration.toFixed(1)}x</strong></span>
             <input
               type="range"
               min="0.4"
@@ -278,7 +278,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
               step="0.2"
               value={heightExaggeration}
               onChange={(e) => setHeightExaggeration(Number(e.target.value))}
-              className="w-24 accent-cyan-400"
+              className="w-24 accent-cyan-400 cursor-pointer"
             />
           </div>
         </div>
@@ -294,8 +294,8 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                 onClick={() => setActiveLayer(key)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                   active
-                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-lg shadow-cyan-500/10'
-                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm shadow-cyan-500/20'
+                    : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                 }`}
               >
                 {meta.label} <span className="opacity-65 font-mono">({meta.unit.split(' ')[0]})</span>
@@ -314,11 +314,11 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Left 8 cols: 3D WebGL Map + Camera Bar + Timeline */}
         <div className="xl:col-span-8 space-y-4">
-          <div className="p-2 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
-            {/* Camera Presets & Legend Row */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1">
+          <div className="p-2.5 rounded-2xl bg-slate-900/95 border border-slate-800/90 shadow-xl space-y-2.5">
+            {/* Floating Glass Camera Presets & Legend Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-950/75 backdrop-blur-md border border-slate-800/80">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-slate-400 mr-1" />
+                <Compass className="w-3.5 h-3.5 text-cyan-400 mr-1" />
                 {[
                   { id: 'iso', label: '3D Isometric' },
                   { id: 'top', label: '2D Top-Down' },
@@ -328,7 +328,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                   <button
                     key={cam.id}
                     onClick={() => setCameraPreset((p) => ({ id: cam.id, seq: (p?.seq || 0) + 1 }))}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-200 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-medium text-slate-200 border border-slate-700/60 transition-colors cursor-pointer"
                   >
                     {cam.label}
                   </button>
@@ -338,22 +338,22 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
               {/* Color Scale Legend */}
               {qualityOverlay ? (
                 <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-300">
-                  <span className="font-semibold text-emerald-300">Data Reliability Grade:</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> A (High)</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block" /> B (Mod)</span>
+                  <span className="font-semibold text-emerald-300">Quality Grade:</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> A</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block" /> B</span>
                   <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block" /> C (Lower/Sparse)</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block" /> D (Sim/Unavail)</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block" /> D</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-[11px] text-slate-300">
-                  <span className="font-mono text-slate-400">{activeLayerMeta.domain?.[0]}</span>
+                  <span className="font-mono metric-num text-slate-400">{activeLayerMeta.domain?.[0]}</span>
                   <div
                     className="w-28 h-2.5 rounded-full border border-slate-700"
                     style={{
                       background: `linear-gradient(to right, ${(activeLayerMeta.colors || []).join(', ')})`,
                     }}
                   />
-                  <span className="font-mono text-slate-400">
+                  <span className="font-mono metric-num text-slate-400">
                     {activeLayerMeta.domain?.[1]} {activeLayerMeta.unit}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 ml-1">

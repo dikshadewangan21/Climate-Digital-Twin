@@ -29,14 +29,14 @@ export const SeasonalDriftCard = () => {
   const driftAlert = Boolean(data?.drift_detected);
 
   return (
-    <div className={`p-5 rounded-3xl bg-slate-900/90 border space-y-4 ${driftAlert ? 'border-rose-500/50' : 'border-emerald-500/30'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={`p-5 sm:p-6 rounded-2xl bg-slate-900/90 border shadow-lg space-y-4 ${driftAlert ? 'border-rose-500/50' : 'border-slate-800'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
             <Activity className="w-3.5 h-3.5" />
-            <span>SEASONAL MODEL DRIFT &amp; CALIBRATION STABILITY MONITOR</span>
+            <span>Seasonal Model Drift &amp; Calibration Stability</span>
           </div>
-          <h3 className="text-base sm:text-lg font-extrabold text-white">
+          <h3 className="text-base sm:text-lg font-extrabold text-white tracking-tight">
             4-Season Error &amp; Coverage Stability (DJF, MAM, JJAS, ON)
           </h3>
         </div>

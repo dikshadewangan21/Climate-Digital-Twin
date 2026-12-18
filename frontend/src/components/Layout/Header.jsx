@@ -1,58 +1,61 @@
 import React from 'react';
-import { 
-  MapPin, 
-  RefreshCw, 
-  Menu, 
-  ChevronDown
+import {
+  MapPin,
+  RefreshCw,
+  Menu,
+  ChevronDown,
 } from 'lucide-react';
 import { NAV_ITEMS } from '../../utils/navItems';
 
-export const Header = ({ 
-  backendStatus, 
-  onRefresh, 
-  districts = [], 
-  activeDistrict, 
-  setActiveDistrict, 
-  activeTab, 
+export const Header = ({
+  backendStatus,
+  onRefresh,
+  districts = [],
+  activeDistrict,
+  setActiveDistrict,
+  activeTab,
   setActiveTab: _setActiveTab,
-  setMobileOpen
+  setMobileOpen,
 }) => {
-  const currentNav = NAV_ITEMS.find(n => n.id === activeTab) || { label: 'Climate Dashboard' };
+  const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) || {
+    label: 'Climate Dashboard',
+    group: 'Overview & Maps',
+  };
 
   const handleDistrictChange = (e) => {
-    const selected = districts.find(d => d.id === e.target.value || d.name === e.target.value);
+    const selected = districts.find((d) => d.id === e.target.value || d.name === e.target.value);
     if (selected && setActiveDistrict) {
       setActiveDistrict(selected);
     }
   };
 
   return (
-    <header className="bg-slate-900/95 backdrop-blur-xl border-b border-slate-800/80 sticky top-0 z-30 h-16">
-      <div className="h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        
-        {/* Left: Mobile hamburger & Page Title */}
-        <div className="flex items-center gap-3">
+    <header className="bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 sticky top-0 z-30 h-16">
+      <div className="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        {/* Left: Mobile hamburger & Breadcrumb Page Title */}
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => setMobileOpen(true)}
-            className="lg:hidden p-2 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+            className="lg:hidden p-2 rounded-xl bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800 transition-colors"
             title="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-white tracking-tight font-heading flex items-center gap-2">
-              <span>{currentNav.label}</span>
-              <span className="hidden sm:inline-block text-xs font-normal text-slate-400 font-sans">
-                • Chhattisgarh Digital Twin
-              </span>
+          <div className="min-w-0">
+            {currentNav.group && (
+              <div className="hidden sm:block text-[10px] uppercase tracking-widest font-bold text-cyan-400/90">
+                {currentNav.group}
+              </div>
+            )}
+            <h1 className="text-sm sm:text-base font-bold text-white tracking-tight font-heading truncate">
+              {currentNav.label}
             </h1>
           </div>
         </div>
 
-        {/* Right: District Selector, Status & Refresh */}
-        <div className="flex items-center gap-2.5 sm:gap-4">
-          {/* District Selector */}
+        {/* Right: District Selector, Feed Pill & Refresh */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <div className="relative flex items-center">
             <div className="absolute left-3 pointer-events-none text-cyan-400">
               <MapPin className="w-3.5 h-3.5" />
@@ -60,7 +63,7 @@ export const Header = ({
             <select
               value={activeDistrict?.id || 'raipur'}
               onChange={handleDistrictChange}
-              className="pl-8 pr-8 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 appearance-none cursor-pointer transition-all shadow-sm max-w-[140px] sm:max-w-[200px] truncate"
+              className="pl-8 pr-7 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold rounded-xl border border-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 appearance-none cursor-pointer transition-all max-w-[140px] sm:max-w-[200px] truncate"
             >
               {districts.map((d) => (
                 <option key={d.id || d.name} value={d.id} className="bg-slate-900 text-white">
@@ -71,26 +74,27 @@ export const Header = ({
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 pointer-events-none text-slate-400" />
           </div>
 
-          {/* Live Feed Status Pill */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-800/60 border border-slate-700/50 text-xs">
-            <span className={`w-2 h-2 rounded-full ${backendStatus ? 'bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse' : 'bg-rose-500'}`} />
-            <span className={backendStatus ? 'text-slate-300 font-medium' : 'text-rose-400'}>
-              {backendStatus ? 'Live Weather Feed' : 'Feed Offline'}
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px]">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                backendStatus ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-rose-500'
+              }`}
+            />
+            <span className={backendStatus ? 'text-slate-300 font-medium' : 'text-rose-400 font-medium'}>
+              {backendStatus ? 'Twin API Connected' : 'Feed Offline'}
             </span>
           </div>
 
-          {/* Refresh Action */}
           {onRefresh && (
             <button
               onClick={onRefresh}
-              className="p-2 rounded-xl bg-slate-800/60 hover:bg-cyan-500/10 hover:text-cyan-400 text-slate-400 border border-slate-700/60 transition-all cursor-pointer"
-              title="Refresh weather data"
+              className="p-2 rounded-xl bg-slate-900 hover:bg-cyan-500/10 hover:text-cyan-400 text-slate-400 border border-slate-800 transition-all cursor-pointer"
+              title="Refresh climate state"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           )}
         </div>
-
       </div>
     </header>
   );

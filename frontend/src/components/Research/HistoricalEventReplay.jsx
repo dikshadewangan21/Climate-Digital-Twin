@@ -73,14 +73,14 @@ export const HistoricalEventReplay = () => {
   const metrics = detail?.episode_metrics || {};
 
   return (
-    <div className="p-6 rounded-3xl bg-slate-900/90 border border-indigo-500/30 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] font-bold">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold uppercase tracking-wider">
             <History className="w-3.5 h-3.5" />
-            <span>HISTORICAL EXTREME EVENT REPLAY ENGINE (UNSEEN TEST SPLIT 2024–2026)</span>
+            <span>Historical Extreme Event Replay (Test Split 2024–2026)</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
+          <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
             Out-of-Sample Causal Replay: Observed vs. ST-GNN+LSTM P10–P50–P90
           </h2>
           <p className="text-xs text-slate-400">

@@ -8,14 +8,22 @@
     --font-mono: 'JetBrains Mono', monospace;
   }
 
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #030712;
     color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
+    letter-spacing: -0.015em;
   }
 
   code, pre {
@@ -23,6 +31,27 @@
   }
 }
 
+/* Research-Grade Typography & Card Surfaces */
+.metric-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.research-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 25, 0.96) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.55);
+  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.65);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.research-card:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Precision Range Sliders */
+input[type="range"] {
+  height: 6px;
+  border-radius: 9999px;
+}
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
@@ -42,30 +71,30 @@
 
 /* Scientific Glassmorphism */
 .glass-panel {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-panel-hover {
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
 .glass-panel-hover:hover {
-  border-color: rgba(56, 189, 248, 0.3);
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.32);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.09);
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.5) 0%, rgba(15, 23, 42, 0.8) 100%);
-  backdrop-filter: blur(8px);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 /* Pulse Animations */
 @keyframes pulse-subtle {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.02); }
+  50% { opacity: 0.88; transform: scale(1.015); }
 }
 .animate-pulse-subtle {
   animation: pulse-subtle 3s infinite ease-in-out;

@@ -227,35 +227,40 @@ export const AIPredictionPage = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {horizons.map((h) => (
-                  <div key={h.horizon_days} className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+                  <div key={h.horizon_days} className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/35 transition-colors space-y-3 shadow-md">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-cyan-300">+{h.horizon_days} Day ({h.target_date})</span>
-                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/30 text-rose-300 font-mono">
+                      <span className="text-xs font-bold text-cyan-300">+{h.horizon_days} Day · <span className="text-slate-400 font-normal">{h.target_date}</span></span>
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-950/70 border border-rose-500/30 text-rose-300 font-mono metric-num">
                         <Flame className="w-3 h-3" />
                         HW {Math.round((h.heatwave_probability || 0) * 100)}%
                       </span>
                     </div>
 
-                    <div>
-                      <span className="text-[11px] text-slate-400">Predicted Max Temp</span>
-                      <div className="text-2xl font-black text-white font-heading">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] uppercase tracking-wider text-slate-400">Predicted Max Temp (P50)</span>
+                      <div className="text-2xl sm:text-3xl font-black text-white font-heading metric-num">
                         {h.temperature_max_c?.p50}°C
                       </div>
-                      <div className="text-[11px] font-mono text-cyan-300">
-                        P10: {h.temperature_max_c?.p10}°C · P50: {h.temperature_max_c?.p50}°C · P90: {h.temperature_max_c?.p90}°C
+                      <div className="flex items-center justify-between text-[11px] font-mono metric-num text-slate-300">
+                        <span className="text-cyan-300">P10: {h.temperature_max_c?.p10}°</span>
+                        <span className="text-slate-500">80% Band</span>
+                        <span className="text-amber-300">P90: {h.temperature_max_c?.p90}°</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden flex items-center">
+                        <div className="h-full w-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-400 opacity-85" />
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-800 grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="pt-2.5 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-[11px]">
                       <div>
                         <span className="text-slate-400 block">Rain (P50 / P90)</span>
-                        <span className="font-mono text-blue-300 font-bold">
+                        <span className="font-mono metric-num text-sky-300 font-bold">
                           {h.rainfall_mm?.p50} / {h.rainfall_mm?.p90} mm
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block">Soil Moisture</span>
-                        <span className="font-mono text-emerald-300 font-bold">
+                        <span className="font-mono metric-num text-emerald-300 font-bold">
                           {h.soil_moisture_m3m3?.p50} m³/m³
                         </span>
                       </div>
