@@ -12,6 +12,7 @@ import { getExtremeRiskEvents } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
+import { DynamicVulnerabilityMatrix } from '../components/Risk/DynamicVulnerabilityMatrix';
 
 export const ClimateRiskPage = () => {
   const [riskData, setRiskData] = useState(null);
@@ -215,6 +216,8 @@ export const ClimateRiskPage = () => {
           </table>
         </div>
       </div>
+
+      <DynamicVulnerabilityMatrix />
     </div>
   );
 };

@@ -612,6 +612,17 @@ export const simulateMitigation = async (payload) => {
   }
 };
 
+export const getDynamicVulnerability = async (weights = null) => {
+  try {
+    const response = weights
+      ? await apiClient.post('/api/risk/dynamic-vulnerability', weights, { timeout: 20000 })
+      : await apiClient.get('/api/risk/dynamic-vulnerability', { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Dynamic vulnerability analysis unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -650,6 +661,7 @@ export default {
   getProvenanceQualitySummary,
   getMitigationHubs,
   simulateMitigation,
+  getDynamicVulnerability,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,
