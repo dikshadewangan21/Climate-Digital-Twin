@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,13 +12,27 @@ from api.compat import router as compat_router, predict_router  # frontend compa
 from api.research import router as research_router
 from api.forecast import router as forecast_v2_router
 from api.nexus import router as nexus_router
+from db.session import init_db_schema
+from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db_schema()
+    await start_background_scheduler()
+    try:
+        yield
+    finally:
+        await stop_background_scheduler()
+
 
 app = FastAPI(
     title="ClimateTwin AI",
     description="AI-powered digital twin and district-level weather/climate explorer for Chhattisgarh.",
-    version="2.1.0",
+    version="2.2.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 cors_env = os.getenv("CORS_ORIGINS", "") or os.getenv("FRONTEND_ORIGINS", "")
