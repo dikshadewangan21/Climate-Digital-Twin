@@ -29,9 +29,10 @@ logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = BACKEND_DIR.parent
+RESULTS_DIR = ROOT_DIR / "research" / "results"
 FUSED_CSV = BACKEND_DIR / "datasets" / "fused_chhattisgarh_research.csv"
-EXP2_CSV = ROOT_DIR / "research" / "results" / "exp2_horizon_comparison.csv"
-EXP1_DIST_CSV = ROOT_DIR / "research" / "results" / "exp1_district_performance.csv"
+EXP2_CSV = RESULTS_DIR / "exp2_horizon_comparison.csv"
+EXP1_DIST_CSV = RESULTS_DIR / "exp1_district_performance.csv"
 
 
 @lru_cache(maxsize=1)
@@ -529,3 +530,144 @@ def get_verification_history(limit: int = 100, district_id: str | None = None) -
             "is_heavy_rain": v.is_heavy_rain,
         })
     return {"count": len(items), "records": items}
+
+
+SEASON_SPEC = [
+    {"season_code": "DJF", "db_season": "Winter", "unc_key": "DJF_Winter", "label": "Winter (DJF)"},
+    {"season_code": "MAM", "db_season": "Pre-Monsoon", "unc_key": "MAM_Summer", "label": "Pre-Monsoon (MAM)"},
+    {"season_code": "JJAS", "db_season": "Monsoon", "unc_key": "JJAS_Monsoon", "label": "Monsoon (JJAS)"},
+    {"season_code": "ON", "db_season": "Post-Monsoon", "unc_key": "ON_PostMonsoon", "label": "Post-Monsoon (ON)"},
+]
+
+
+def _load_locked_seasonal_uncertainty() -> dict[str, Any]:
+    unc_path = RESULTS_DIR / "uncertainty_validation.json"
+    if not unc_path.exists():
+        return {}
+    try:
+        raw = json.loads(unc_path.read_text(encoding="utf-8"))
+        return (raw.get("conformal_calibrated") or raw.get("uncalibrated") or {}).get("per_season", {})
+    except Exception:
+        return {}
+
+
+def get_seasonal_drift_monitor(
+    mae_threshold_c: float = 2.5,
+    rmse_threshold_c: float = 3.2,
+    picp_min_pct: float = 70.0,
+    rolling_days: int = 30,
+) -> dict[str, Any]:
+    """
+    Track rolling and seasonal forecast error drift (RMSE, MAE, PICP) across
+    Winter (DJF), Pre-Monsoon (MAM), Monsoon (JJAS), and Post-Monsoon (ON),
+    flagging when error exceeds configurable thresholds.
+    """
+    from services.weather_provider import build_freshness_metadata
+
+    with get_db() as db:
+        verifs = list(
+            db.scalars(
+                select(ForecastVerification).order_by(ForecastVerification.target_date.asc())
+            ).all()
+        )
+
+    by_season: dict[str, list[ForecastVerification]] = {}
+    for v in verifs:
+        by_season.setdefault(v.season or "Unknown", []).append(v)
+
+    locked_seasonal = _load_locked_seasonal_uncertainty()
+    seasons_out: list[dict[str, Any]] = []
+    any_alert = False
+
+    for sp in SEASON_SPEC:
+        rows = by_season.get(sp["db_season"], [])
+        agg = _aggregate_group(rows)
+        locked = locked_seasonal.get(sp["unc_key"], {})
+        locked_picp = round(float(locked["picp"]) * 100.0, 2) if "picp" in locked else None
+
+        reasons: list[str] = []
+        if agg.get("count", 0) > 0:
+            if agg.get("tmax_mae_c", 0.0) > mae_threshold_c:
+                reasons.append(f"Realized Tmax MAE {agg['tmax_mae_c']}°C > {mae_threshold_c}°C threshold")
+            if agg.get("tmax_rmse_c", 0.0) > rmse_threshold_c:
+                reasons.append(f"Realized Tmax RMSE {agg['tmax_rmse_c']}°C > {rmse_threshold_c}°C threshold")
+            if agg.get("tmax_p10_p90_coverage_pct", 100.0) < picp_min_pct:
+                reasons.append(f"Realized PICP {agg['tmax_p10_p90_coverage_pct']}% < {picp_min_pct}% min")
+        elif locked_picp is not None and locked_picp < picp_min_pct:
+            reasons.append(f"Locked test CQR PICP {locked_picp}% < {picp_min_pct}% min")
+
+        drift_flag = len(reasons) > 0
+        if drift_flag:
+            any_alert = True
+
+        seasons_out.append({
+            "season_code": sp["season_code"],
+            "season_name": sp["label"],
+            "realized_count": agg.get("count", 0),
+            "realized_tmax_mae_c": agg.get("tmax_mae_c"),
+            "realized_tmax_rmse_c": agg.get("tmax_rmse_c"),
+            "realized_rain_mae_mm": agg.get("rain_mae_mm"),
+            "realized_rain_rmse_mm": agg.get("rain_rmse_mm"),
+            "realized_picp_pct": agg.get("tmax_p10_p90_coverage_pct"),
+            "locked_test_days": locked.get("n_days"),
+            "locked_test_picp_pct": locked_picp,
+            "locked_test_crps": locked.get("crps"),
+            "locked_test_mpiw": locked.get("mpiw"),
+            "drift_flag": drift_flag,
+            "drift_reasons": reasons,
+            "monitoring_source": (
+                "Realized DB Verification"
+                if agg.get("count", 0) > 0
+                else "Locked Unseen Test Reference (awaiting realized DB window)"
+            ),
+        })
+
+    # Rolling window metrics over last N calendar days of verified records
+    cutoff_date = (datetime.now(IST).date() - timedelta(days=rolling_days)).isoformat()
+    rolling_rows = [v for v in verifs if (v.target_date or "") >= cutoff_date]
+    rolling_agg = _aggregate_group(rolling_rows)
+    rolling_drift = False
+    if rolling_agg.get("count", 0) > 0:
+        if (
+            rolling_agg.get("tmax_mae_c", 0.0) > mae_threshold_c
+            or rolling_agg.get("tmax_rmse_c", 0.0) > rmse_threshold_c
+            or rolling_agg.get("tmax_p10_p90_coverage_pct", 100.0) < picp_min_pct
+        ):
+            rolling_drift = True
+            any_alert = True
+
+    overall_status = (
+        "DRIFT_ALERT" if any_alert
+        else "NOMINAL" if len(verifs) > 0
+        else "NOMINAL_LOCKED_BASELINE"
+    )
+
+    now_utc = datetime.now(timezone.utc).isoformat()
+    freshness = build_freshness_metadata(
+        source="Realized Forecast Verification DB + Locked Chronological Test Reference",
+        data_type="observation" if len(verifs) > 0 else "reanalysis",
+        observed_at=verifs[-1].target_date if verifs else "2026-09-13",
+        retrieved_at_utc=now_utc,
+        valid_time=f"Rolling {rolling_days}d + 4 IMD Seasons",
+        is_live=False,
+        is_stale=len(verifs) == 0,
+        spatial_resolution="33 Chhattisgarh Districts",
+        missing_pct=0.0,
+        reliability_grade="A" if len(verifs) > 0 else "B",
+    )
+
+    return {
+        **freshness,
+        "status": overall_status,
+        "drift_detected": any_alert,
+        "thresholds": {
+            "mae_threshold_c": round(float(mae_threshold_c), 2),
+            "rmse_threshold_c": round(float(rmse_threshold_c), 2),
+            "picp_min_pct": round(float(picp_min_pct), 1),
+            "rolling_days": int(rolling_days),
+        },
+        "total_realized_verified": len(verifs),
+        "rolling_window": rolling_agg,
+        "rolling_drift_flag": rolling_drift,
+        "seasons": seasons_out,
+    }
