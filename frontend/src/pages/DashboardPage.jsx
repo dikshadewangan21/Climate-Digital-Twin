@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ClimateMap } from '../components/DigitalTwin/ClimateMap';
 import { DataFreshnessBadge, FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
+import { ClimateAdvisoryTicker } from '../components/Common/ClimateAdvisoryTicker';
 import { 
   getDistrictForecast, 
   getNextDayAIPrediction, 
@@ -190,7 +191,8 @@ export const DashboardPage = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      
+      <ClimateAdvisoryTicker setActiveTab={setActiveTab} />
+
       {/* Dashboard Top Header: Title, District Selector, Date, Status */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-4">

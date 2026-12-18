@@ -434,7 +434,7 @@ export const ClimateMap3D = ({
   }
 
   return (
-    <div className="relative h-[580px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
+    <div className="gigw-dark relative h-[580px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
       <div ref={containerRef} className="w-full h-full" />
 
       {/* Interactive Floating Hover Tooltip */}

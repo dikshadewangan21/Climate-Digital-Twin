@@ -75,15 +75,15 @@ export const ReportsPage = ({ districts = [], activeDistrict, setActiveDistrict 
       {/* Header Controls */}
       <div className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0f2942]/10 border border-[#0f2942]/20 text-[#0f2942] text-xs font-bold mb-2">
             <FileText className="w-3.5 h-3.5" />
-            <span>WEATHER REPORTS</span>
+            <span>EXECUTIVE DECISION BRIEF &amp; WEATHER REPORT</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-100 font-heading">
-            District Weather Reports
+          <h1 className="text-2xl md:text-3xl font-black text-[#0f2942] font-heading">
+            District Climate Decision Brief
           </h1>
-          <p className="text-sm text-slate-300 mt-1">
-            Download or print official weather summaries, 7-day outlooks, and sector advisories for any district.
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Print-ready executive climate summary, 7-day outlooks, and sector advisories (Research Prototype — Not an Official Government Directive).
           </p>
         </div>
 

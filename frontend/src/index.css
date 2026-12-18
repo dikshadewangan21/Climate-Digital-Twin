@@ -3,9 +3,15 @@
 
 @layer base {
   :root {
-    --font-heading: 'Outfit', sans-serif;
-    --font-sans: 'Inter', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-heading: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --gigw-navy: #0f2942;
+    --gigw-navy-mid: #1e3a5f;
+    --gigw-canvas: #f4f6f9;
+    --gigw-surface: #ffffff;
+    --gigw-border: #d5dfec;
+    --gigw-ink: #1e293b;
   }
 
   html,
@@ -15,8 +21,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #030712;
-    color: #f8fafc;
+    background-color: var(--gigw-canvas);
+    color: var(--gigw-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -31,26 +37,159 @@
   }
 }
 
-/* Research-Grade Typography & Card Surfaces */
 .metric-num {
   font-variant-numeric: tabular-nums;
 }
 
-.research-card {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 25, 0.96) 100%);
-  border: 1px solid rgba(51, 65, 85, 0.55);
-  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.65);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+/* ── GIGW Light & Navy Government Decision-Support Portal Theme ── */
+.gigw-portal {
+  background-color: #f4f6f9;
+  color: #1e293b;
 }
 
-.research-card:hover {
-  border-color: rgba(56, 189, 248, 0.35);
+/* Harmonize slate surfaces onto crisp white & soft light-slate cards (excluding .gigw-dark zones) */
+.gigw-portal [class*="bg-slate-900"]:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal [class*="bg-slate-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: #d5dfec !important;
 }
 
-/* Precision Range Sliders */
-input[type="range"] {
-  height: 6px;
-  border-radius: 9999px;
+.gigw-portal [class*="bg-slate-950/6"]:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal [class*="bg-slate-950/7"]:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal [class*="bg-slate-950/8"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #f8fafc !important;
+}
+
+.gigw-portal [class*="bg-slate-800"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #eef3f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.gigw-portal [class*="border-slate-8"]:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal [class*="border-slate-7"]:not(.gigw-dark):not(.gigw-dark *) {
+  border-color: #d5dfec !important;
+}
+
+/* Harmonize text contrast onto Deep Navy & Charcoal on light backgrounds */
+.gigw-portal .text-white:not(.gigw-dark):not(.gigw-dark *):not(button.bg-purple-500):not(button.bg-cyan-500),
+.gigw-portal .text-slate-100:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-slate-200:not(.gigw-dark):not(.gigw-dark *) {
+  color: #0f2942 !important;
+}
+
+.gigw-portal .text-slate-300:not(.gigw-dark):not(.gigw-dark *) {
+  color: #334155 !important;
+}
+
+.gigw-portal .text-slate-400:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-slate-500:not(.gigw-dark):not(.gigw-dark *) {
+  color: #475569 !important;
+}
+
+/* Authoritative GIGW Semantic Ink Accents on Light Cards */
+.gigw-portal .text-cyan-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-cyan-400:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-cyan-200:not(.gigw-dark):not(.gigw-dark *) {
+  color: #0e4f7b !important;
+}
+
+.gigw-portal .text-sky-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-blue-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-indigo-300:not(.gigw-dark):not(.gigw-dark *) {
+  color: #1e3a8a !important;
+}
+
+.gigw-portal .text-emerald-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-emerald-400:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-emerald-200:not(.gigw-dark):not(.gigw-dark *) {
+  color: #047857 !important;
+}
+
+.gigw-portal .text-amber-200:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-amber-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-amber-400:not(.gigw-dark):not(.gigw-dark *) {
+  color: #b45309 !important;
+}
+
+.gigw-portal .text-rose-200:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-rose-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-rose-400:not(.gigw-dark):not(.gigw-dark *) {
+  color: #b91c1c !important;
+}
+
+.gigw-portal .text-purple-200:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-purple-300:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal .text-purple-100:not(.gigw-dark):not(.gigw-dark *) {
+  color: #5b21b6 !important;
+}
+
+/* Soften dark callout banners cleanly on light portal */
+.gigw-portal [class*="bg-amber-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+}
+.gigw-portal [class*="bg-rose-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+.gigw-portal [class*="bg-emerald-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.gigw-portal [class*="bg-cyan-950"]:not(.gigw-dark):not(.gigw-dark *),
+.gigw-portal [class*="bg-indigo-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+.gigw-portal [class*="bg-purple-950"]:not(.gigw-dark):not(.gigw-dark *) {
+  background-color: #f5f3ff !important;
+  border-color: #ddd6fe !important;
+}
+
+/* Recharts readability on crisp white backgrounds */
+.gigw-portal .recharts-cartesian-axis-tick-value {
+  fill: #334155 !important;
+}
+.gigw-portal .recharts-legend-item-text {
+  color: #1e293b !important;
+}
+.gigw-portal .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f2942 !important;
+  box-shadow: 0 10px 24px -6px rgba(15, 41, 66, 0.16) !important;
+}
+
+/* Accessibility: High Contrast GIGW Mode */
+.gigw-portal.high-contrast {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+.gigw-portal.high-contrast [class*="border-"] {
+  border-color: #0f2942 !important;
+}
+.gigw-portal.high-contrast *:not(.gigw-dark):not(.gigw-dark *) {
+  color: #000000;
+}
+
+/* Formal Executive Decision-Brief Print Layout */
+@media print {
+  aside,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  .lg\:pl-64,
+  .lg\:pl-20 {
+    padding-left: 0 !important;
+  }
+  body,
+  .gigw-portal {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
 }
 
 /* Custom Scrollbar */
@@ -59,75 +198,33 @@ input[type="range"] {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #e2e8f0;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #94a3b8;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #64748b;
 }
 
-/* Scientific Glassmorphism */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-panel-hover {
-  transition: all 0.25s ease;
-}
-.glass-panel-hover:hover {
-  border-color: rgba(56, 189, 248, 0.32);
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.09);
-}
-
-.glass-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-/* Pulse Animations */
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.88; transform: scale(1.015); }
-}
-.animate-pulse-subtle {
-  animation: pulse-subtle 3s infinite ease-in-out;
-}
-
-/* Leaflet Dark Map Overrides */
+/* Leaflet Map Overrides */
 .leaflet-container {
   background-color: #0a0f1d !important;
   font-family: var(--font-sans);
   border-radius: 0.75rem;
 }
 
-.leaflet-popup-content-wrapper {
-  background: rgba(15, 23, 42, 0.95) !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(56, 189, 248, 0.3) !important;
-  backdrop-filter: blur(10px);
-  border-radius: 0.75rem !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+/* Advisory Ticker Marquee */
+@keyframes gigw-ticker {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
 }
-
-.leaflet-popup-tip {
-  background: rgba(15, 23, 42, 0.95) !important;
+.animate-gigw-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: gigw-ticker 38s linear infinite;
 }
-
-/* Custom Grid Animation for Pipeline */
-@keyframes flow {
-  0% { background-position: 0 0; }
-  100% { background-position: 40px 0; }
-}
-
-.pipeline-flow {
-  background-image: repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.15), rgba(56, 189, 248, 0.15) 10px, transparent 10px, transparent 20px);
-  background-size: 40px 100%;
-  animation: flow 2s linear infinite;
+.animate-gigw-ticker.paused {
+  animation-play-state: paused;
 }

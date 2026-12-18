@@ -45,6 +45,16 @@ export function App() {
   const [districts, setDistricts] = useState(CHHATTISGARH_DISTRICTS);
   const [activeDistrict, setActiveDistrict] = useState(CHHATTISGARH_DISTRICTS[0]);
   const [backendStatus, setBackendStatus] = useState(false);
+  const [fontScale, setFontScale] = useState('md');
+  const [highContrast, setHighContrast] = useState(false);
+
+  useEffect(() => {
+    const px = fontScale === 'sm' ? '14px' : fontScale === 'lg' ? '17px' : '16px';
+    document.documentElement.style.fontSize = px;
+    return () => {
+      document.documentElement.style.fontSize = '16px';
+    };
+  }, [fontScale]);
 
   // Sync initial backend telemetry
   const syncBackend = useCallback(async () => {
@@ -76,7 +86,7 @@ export function App() {
   }, [syncBackend]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans antialiased">
+    <div className={`gigw-portal ${highContrast ? 'high-contrast' : ''} min-h-screen bg-[#f4f6f9] text-[#1e293b] flex font-sans antialiased`}>
       
       {/* 1. Collapsible Sidebar Navigation */}
       <Sidebar
@@ -93,7 +103,7 @@ export function App() {
 
       {/* 2. Main Workspace Layout */}
       <div className={`flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-300 ease-in-out ${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
-        {/* Top Header */}
+        {/* Top GIGW Institutional Header */}
         <Header
           backendStatus={backendStatus}
           onRefresh={syncBackend}
@@ -105,6 +115,10 @@ export function App() {
           setMobileOpen={setMobileOpen}
           user={user}
           setUser={setUser}
+          fontScale={fontScale}
+          setFontScale={setFontScale}
+          highContrast={highContrast}
+          setHighContrast={setHighContrast}
         />
 
         {/* Dynamic Page Router */}
