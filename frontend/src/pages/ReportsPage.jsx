@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { getDistrictReport } from '../services/api';
@@ -10,17 +9,12 @@ import {
   Printer, 
   MapPin, 
   Calendar, 
-  Thermometer, 
-  CloudRain, 
-  CheckCircle2, 
   Sparkles, 
-  ShieldAlert, 
   Layers,
   Sprout,
   HeartPulse,
   Droplets,
-  Zap,
-  RefreshCw
+  Zap
 } from 'lucide-react';
 
 export const ReportsPage = ({ districts = [], activeDistrict, setActiveDistrict }) => {

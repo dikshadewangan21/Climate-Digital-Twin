@@ -63,7 +63,7 @@ const STATUS_STYLES = {
   },
 };
 
-export function resolveFreshnessCategory(freshness, overrideType) {
+function resolveFreshnessCategory(freshness, overrideType) {
   if (overrideType && STATUS_STYLES[overrideType]) return overrideType;
   if (!freshness) return 'UNAVAILABLE';
   const dt = String(freshness.data_type || '').toLowerCase();

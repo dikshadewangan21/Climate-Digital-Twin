@@ -5,10 +5,8 @@ import {
   LogOut,
   ShieldCheck, 
   Info, 
-  CheckCircle2, 
   AlertCircle,
-  User,
-  Key
+  User
 } from 'lucide-react';
 
 export const AuthPage = ({ setActiveTab, user, setUser }) => {
@@ -16,7 +14,7 @@ export const AuthPage = ({ setActiveTab, user, setUser }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const [_successMsg, setSuccessMsg] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();

@@ -1,27 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { getDistrictForecast } from '../services/api';
 import { 
   PlaneTakeoff, 
-  Calendar, 
-  MapPin, 
-  Thermometer, 
-  CloudRain, 
-  Wind, 
   CheckCircle2, 
   AlertTriangle, 
-  XCircle, 
-  Sun, 
-  Info,
-  Droplets
+  XCircle
 } from 'lucide-react';
 
 export const TravelAssistantPage = ({
   districts = [],
   activeDistrict,
-  setActiveDistrict
+  setActiveDistrict: _setActiveDistrict
 }) => {
   const currentDistrict = activeDistrict || districts[0] || { id: 'raipur', name: 'Raipur' };
 

@@ -1,19 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { compareDistrictsApi } from '../services/api';
 import { 
   Columns2, 
-  MapPin, 
-  Thermometer, 
-  CloudRain, 
-  Wind, 
-  Droplets, 
   RefreshCw,
-  TrendingUp,
-  Layers,
-  ArrowRight
+  TrendingUp
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -26,7 +18,7 @@ import {
   Legend 
 } from 'recharts';
 
-export const ComparePage = ({ districts = [], activeDistrict, setActiveDistrict }) => {
+export const ComparePage = ({ districts = [], activeDistrict, setActiveDistrict: _setActiveDistrict }) => {
   const [district1Id, setDistrict1Id] = useState(activeDistrict?.id || (districts[0]?.id ?? 'raipur'));
   const [district2Id, setDistrict2Id] = useState(districts[4]?.id ?? 'bastar');
 

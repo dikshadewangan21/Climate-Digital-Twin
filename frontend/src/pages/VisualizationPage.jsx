@@ -12,8 +12,7 @@ import {
   MapPin, 
   Download, 
   Wind, 
-  Droplets, 
-  Sun
+  Droplets
 } from 'lucide-react';
 import { 
   ComposedChart, 
@@ -33,7 +32,7 @@ export const VisualizationPage = ({
   districts = [], 
   activeDistrict, 
   setActiveDistrict, 
-  onRefresh 
+  onRefresh: _onRefresh 
 }) => {
   const [selectedDistrictId, setSelectedDistrictId] = useState(activeDistrict?.id || (districts[0]?.id ?? 'raipur'));
   const [forecastData, setForecastData] = useState([]);

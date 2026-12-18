@@ -1,21 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { getDistrictWeatherDetail, getDistrictForecast } from '../services/api';
 import { 
   CalendarDays, 
-  MapPin, 
-  Thermometer, 
-  CloudRain, 
-  Wind, 
-  Droplets, 
-  Sun, 
-  Sparkles,
-  ArrowRight,
-  TrendingUp,
-  History
+  TrendingUp
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -32,12 +22,12 @@ import {
 export const FourteenDayWeatherPage = ({
   districts = [],
   activeDistrict,
-  setActiveDistrict
+  setActiveDistrict: _setActiveDistrict
 }) => {
   const currentDistrict = activeDistrict || districts[0] || { id: 'raipur', name: 'Raipur' };
 
   const [weatherDetail, setWeatherDetail] = useState(null);
-  const [forecastData, setForecastData] = useState(null);
+  const [_forecastData, setForecastData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 

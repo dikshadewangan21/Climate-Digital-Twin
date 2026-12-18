@@ -6,14 +6,7 @@ import {
   Target, 
   Cpu, 
   Database, 
-  Globe, 
-  Sprout, 
-  HeartPulse, 
-  Droplets, 
-  Zap, 
-  ShieldCheck,
-  BrainCircuit,
-  CloudSun
+  BrainCircuit
 } from 'lucide-react';
 
 export const AboutPage = () => {

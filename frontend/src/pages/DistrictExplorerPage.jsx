@@ -2,14 +2,6 @@ import React, { useState } from 'react';
 import { 
   Search, 
   MapPin, 
-  Thermometer, 
-  CloudRain, 
-  Wind, 
-  Droplets, 
-  ArrowRight, 
-  Sliders, 
-  Sparkles,
-  Layers,
   ChevronRight
 } from 'lucide-react';
 
@@ -114,7 +106,6 @@ export const DistrictExplorerPage = ({
           const rain = hasRain ? `${d.rainfall_mm} mm` : (d.baseRain !== undefined ? `${d.baseRain} mm` : 'Data unavailable');
           const rawH = d.humidity ?? d.humidity_pct;
           const humidity = rawH !== undefined && rawH !== null ? `${rawH}%` : 'Data unavailable';
-          const wind = d.wind_speed_kmh !== undefined && d.wind_speed_kmh !== null ? `${d.wind_speed_kmh} km/h` : 'Data unavailable';
           const cond = d.condition || { label: 'Clear', icon: '☀️' };
 
           return (

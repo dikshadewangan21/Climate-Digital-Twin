@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { ClimateMap } from '../components/DigitalTwin/ClimateMap';
-import { LoadingState } from '../components/Common/LoadingState';
-import { ErrorState } from '../components/Common/ErrorState';
 import { DataFreshnessBadge, FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { 
   getDistrictForecast, 
@@ -12,20 +9,14 @@ import {
 import { 
   Thermometer, 
   CloudRain, 
-  Wind, 
-  Droplets, 
   Sun, 
   BrainCircuit, 
   Calendar, 
   MapPin, 
-  ShieldCheck, 
   ArrowRight, 
   Sparkles, 
-  Clock, 
   Activity,
-  Layers,
-  CheckCircle2,
-  RefreshCw
+  Layers
 } from 'lucide-react';
 import {
   AreaChart,
@@ -56,7 +47,7 @@ export const DashboardPage = ({
   const [aiLoading, setAiLoading] = useState(false);
   const [weatherDetail, setWeatherDetail] = useState(null);
   const [liveDistrictData, setLiveDistrictData] = useState(null);
-  const [error, setError] = useState(null);
+  const [_error, setError] = useState(null);
 
   // Load district forecast & detailed weather
   const loadDistrictData = useCallback(async (districtId) => {
@@ -98,7 +89,7 @@ export const DashboardPage = ({
       setForecastLoading(false);
       setAiLoading(false);
     }
-  }, [setActiveDistrict, activeDistrict?.temperature_c]);
+  }, [setActiveDistrict]);
 
   useEffect(() => {
     if (currentDistrict?.id) {

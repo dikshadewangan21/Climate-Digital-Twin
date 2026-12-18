@@ -1,29 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { getClimateHistory, getClimateSummary } from '../services/api';
 import { 
-  History, 
-  Calendar, 
-  MapPin, 
   Thermometer, 
   CloudRain, 
-  TrendingUp, 
-  Layers,
-  Database,
-  RefreshCw,
-  Droplets,
-  Wind
+  Database
 } from 'lucide-react';
 import {
   LineChart,
   Line,
   BarChart,
   Bar,
-  AreaChart,
-  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -35,7 +24,7 @@ import {
 export const ClimateHistoryPage = ({
   districts = [],
   activeDistrict,
-  setActiveDistrict
+  setActiveDistrict: _setActiveDistrict
 }) => {
   const currentDistrict = activeDistrict || districts[0] || { id: 'raipur', name: 'Raipur' };
   

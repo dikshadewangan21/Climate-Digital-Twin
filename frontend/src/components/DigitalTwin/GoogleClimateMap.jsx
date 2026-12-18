@@ -4,8 +4,6 @@ import { MapContainer, TileLayer, GeoJSON, CircleMarker, Marker, Popup, ZoomCont
 import L from 'leaflet';
 import { CHHATTISGARH_STATE_GEOJSON, CHHATTISGARH_DISTRICTS_GEOJSON, CHHATTISGARH_BOUNDS } from '../../data/chhattisgarhGeoJSON';
 import { 
-  Layers, 
-  MapPin, 
   RotateCcw, 
   Thermometer, 
   CloudRain, 
@@ -13,16 +11,11 @@ import {
   Cloud, 
   Sparkles, 
   Search, 
-  Globe2, 
-  Radio,
-  AlertTriangle,
-  Key,
-  ExternalLink,
-  Map as MapIcon
+  Globe2
 } from 'lucide-react';
 
 // Vibrant high-contrast digital twin styling for Google Maps
-export const VIBRANT_MAP_STYLES = [
+const VIBRANT_MAP_STYLES = [
   { elementType: "geometry", stylers: [{ color: "#0d1527" }] },
   { elementType: "labels.text.stroke", stylers: [{ color: "#0b1120" }, { weight: 3 }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#f1f5f9" }] },
@@ -109,7 +102,7 @@ export const VIBRANT_MAP_STYLES = [
 ];
 
 // Rich multi-bracket dynamic color resolver for climate digital twin layers
-export function getClimateVariableColor(variable, dData) {
+function getClimateVariableColor(variable, dData) {
   if (!dData) return '#0284c7';
 
   if (variable === 'temperature' || variable === 'heat') {
@@ -217,13 +210,13 @@ export const GoogleClimateMap = ({
   selectedVariable = 'temperature',
   setSelectedVariable,
   activeStateMode = 'predicted',
-  setActiveStateMode,
+  setActiveStateMode: _setActiveStateMode,
   activeDistrict,
   setActiveDistrict,
   isScenario = false,
   scenarioDeltas = { temp: 2.0, rain: -20 },
-  dataSourceMode = 'ai-twin',
-  setDataSourceMode
+  dataSourceMode: _dataSourceMode = 'ai-twin',
+  setDataSourceMode: _setDataSourceMode
 }) => {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -269,6 +262,15 @@ export const GoogleClimateMap = ({
     };
   }, [districts, activeDistrict, tempOffset, rainMult]);
 
+  const latestMapPropsRef = useRef(null);
+  latestMapPropsRef.current = {
+    districts,
+    setActiveDistrict,
+    getDistrictClimateData,
+    selectedVariable,
+    googleMapTheme,
+  };
+
   // Load Google Maps API when engine is set to google
   useEffect(() => {
     if (mapEngine !== 'google' || !apiKey) {
@@ -294,6 +296,7 @@ export const GoogleClimateMap = ({
       loader.load()
         .then((google) => {
           if (!isMounted || !mapContainerRef.current) return;
+          const snap = latestMapPropsRef.current;
 
           const chhattisgarhBounds = new google.maps.LatLngBounds(
             new google.maps.LatLng(CHHATTISGARH_BOUNDS[0][0], CHHATTISGARH_BOUNDS[0][1]),
@@ -306,8 +309,8 @@ export const GoogleClimateMap = ({
             zoom: 7,
             minZoom: 6,
             maxZoom: 18,
-            mapTypeId: googleMapTheme === 'satellite' ? 'hybrid' : (googleMapTheme === 'terrain' ? 'terrain' : 'roadmap'),
-            styles: googleMapTheme === 'vibrant' ? VIBRANT_MAP_STYLES : null,
+            mapTypeId: snap.googleMapTheme === 'satellite' ? 'hybrid' : (snap.googleMapTheme === 'terrain' ? 'terrain' : 'roadmap'),
+            styles: snap.googleMapTheme === 'vibrant' ? VIBRANT_MAP_STYLES : null,
             mapTypeControl: true,
             zoomControl: true,
             fullscreenControl: true,
@@ -325,18 +328,20 @@ export const GoogleClimateMap = ({
 
           map.data.addListener('click', (event) => {
             const distName = event.feature.getProperty('name');
+            const cur = latestMapPropsRef.current;
             if (distName) {
-              const match = districts.find(d => d?.name && String(d.name).toLowerCase().includes(String(distName).toLowerCase()));
-              if (match && setActiveDistrict) {
-                setActiveDistrict(match);
+              const match = cur.districts.find(d => d?.name && String(d.name).toLowerCase().includes(String(distName).toLowerCase()));
+              if (match && cur.setActiveDistrict) {
+                cur.setActiveDistrict(match);
               }
             }
           });
 
           map.data.addListener('mouseover', (event) => {
             const distName = event.feature.getProperty('name') || 'District';
-            const dData = getDistrictClimateData(distName);
-            const color = getClimateVariableColor(selectedVariable, dData);
+            const cur = latestMapPropsRef.current;
+            const dData = cur.getDistrictClimateData(distName);
+            const color = getClimateVariableColor(cur.selectedVariable, dData);
             
             map.data.overrideStyle(event.feature, {
               strokeWeight: 4.0,

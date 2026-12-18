@@ -11,7 +11,7 @@ import {
 import { getExtremeRiskEvents } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
-import { FreshnessMetadataBar, DataFreshnessBadge } from '../components/Common/DataFreshnessBadge';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 
 export const ClimateRiskPage = () => {
   const [riskData, setRiskData] = useState(null);

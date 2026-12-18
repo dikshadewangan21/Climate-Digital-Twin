@@ -33,6 +33,8 @@ import {
   getDigitalTwinHistory,
   getVerificationSummary,
   getVerificationHistory,
+  getDbHealth,
+  triggerDbBackup,
 } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
@@ -46,6 +48,9 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
   const [syncHistory, setSyncHistory] = useState([]);
   const [verifSummary, setVerifSummary] = useState(null);
   const [verifHistory, setVerifHistory] = useState([]);
+  const [dbHealth, setDbHealth] = useState(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupNotice, setBackupNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState(null);
@@ -53,7 +58,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [stRes, evRes, synRes, phRes, histRes, vSumRes, vHistRes] = await Promise.all([
+    const [stRes, evRes, synRes, phRes, histRes, vSumRes, vHistRes, dbRes] = await Promise.all([
       getDigitalTwinState(),
       getAssimilationEvaluation(),
       getSyncStatus(),
@@ -61,6 +66,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
       getDigitalTwinHistory(20),
       getVerificationSummary(),
       getVerificationHistory(50),
+      getDbHealth(),
     ]);
     if (stRes.success) setTwinState(stRes.data);
     else setError(stRes.error);
@@ -70,8 +76,20 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
     if (histRes.success) setSyncHistory(histRes.data?.history || []);
     if (vSumRes.success) setVerifSummary(vSumRes.data);
     if (vHistRes.success) setVerifHistory(vHistRes.data?.records || []);
+    if (dbRes.success) setDbHealth(dbRes.data);
     setLoading(false);
   }, []);
+
+  const handleDbBackup = async () => {
+    setBackingUp(true);
+    const res = await triggerDbBackup(5);
+    if (res.success) {
+      setBackupNotice(`Snapshot ${res.data.backup_file} verified (${res.data.integrity_check}, ${Math.round((res.data.size_bytes || 0) / 1024)} KB)`);
+      const ref = await getDbHealth();
+      if (ref.success) setDbHealth(ref.data);
+    }
+    setBackingUp(false);
+  };
 
   useEffect(() => {
     loadAll();
@@ -104,7 +122,6 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
   const selectedId = activeDistrict?.id || 'raipur';
   const selectedRow = distRows.find((d) => d.district_id === selectedId) || distRows[0];
   const horizonChart = evalData?.horizons || [];
-  const distEval = evalData?.districts || [];
 
   const lastOk = syncStatus?.last_successful_sync;
   const providersMap = providerHealth?.providers || {};
@@ -479,6 +496,56 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
           </table>
         </div>
       </div>
+
+      {/* Production Database Integrity & Online Backup Panel */}
+      {dbHealth && (
+        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <Database className="w-4 h-4 text-emerald-400" />
+              <span>Persistent Database Health &amp; Online Backup Verification</span>
+            </h3>
+            <button
+              onClick={handleDbBackup}
+              disabled={backingUp}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {backingUp ? 'Creating Snapshot...' : 'Run Online SQLite Backup'}
+            </button>
+          </div>
+          {backupNotice && (
+            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 font-mono">
+              {backupNotice}
+            </div>
+          )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div className="text-slate-400">PRAGMA Integrity</div>
+              <div className={`text-sm font-bold font-mono uppercase ${dbHealth.healthy ? 'text-emerald-300' : 'text-rose-400'}`}>
+                {dbHealth.integrity_check}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div className="text-slate-400">DB + WAL Size</div>
+              <div className="text-sm font-bold font-mono text-cyan-300">
+                {Math.round(((dbHealth.file_size_bytes || 0) + (dbHealth.wal_size_bytes || 0)) / 1024)} KB
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div className="text-slate-400">Sync / Snapshots Rows</div>
+              <div className="text-sm font-bold font-mono text-white">
+                {dbHealth.table_row_counts?.sync_runs ?? 0} / {dbHealth.table_row_counts?.district_twin_snapshots ?? 0}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div className="text-slate-400">Soil / Forecast Rows</div>
+              <div className="text-sm font-bold font-mono text-indigo-300">
+                {dbHealth.table_row_counts?.soil_moisture_observations ?? 0} / {dbHealth.table_row_counts?.forecast_records ?? 0}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

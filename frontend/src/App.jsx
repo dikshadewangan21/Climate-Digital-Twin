@@ -21,10 +21,11 @@ import DigitalTwinAssimilationPage from './pages/DigitalTwinAssimilationPage';
 import ClimateRiskPage from './pages/ClimateRiskPage';
 import ResearchAnalyticsPage from './pages/ResearchAnalyticsPage';
 import NexusPage from './pages/NexusPage';
+import ClimateMap3DPage from './pages/ClimateMap3DPage';
 
 // Data & Central API Services
 import { CHHATTISGARH_DISTRICTS } from './data/chhattisgarhGrid';
-import { getHealth, getDistricts, getWeatherLocations } from './services/api';
+import { getHealth, getDistricts } from './services/api';
 
 export function App() {
   const [activeTab, setActiveTab] = useState('home');
@@ -43,19 +44,13 @@ export function App() {
   const [districts, setDistricts] = useState(CHHATTISGARH_DISTRICTS);
   const [activeDistrict, setActiveDistrict] = useState(CHHATTISGARH_DISTRICTS[0]);
   const [backendStatus, setBackendStatus] = useState(false);
-  const [healthData, setHealthData] = useState(null);
 
   // Sync initial backend telemetry
   const syncBackend = useCallback(async () => {
     try {
       // 1. GET /health
       const hRes = await getHealth();
-      if (hRes.success) {
-        setBackendStatus(true);
-        setHealthData(hRes.data);
-      } else {
-        setBackendStatus(false);
-      }
+      setBackendStatus(Boolean(hRes.success));
 
       // 2. GET /api/districts (loads full 33 districts with coordinates & telemetry)
       const dRes = await getDistricts();
@@ -131,6 +126,10 @@ export function App() {
                 backendStatus={backendStatus}
                 onRefresh={syncBackend}
               />
+            )}
+
+            {activeTab === 'climate-map-3d' && (
+              <ClimateMap3DPage activeDistrict={activeDistrict} />
             )}
 
             {activeTab === 'district-explorer' && (

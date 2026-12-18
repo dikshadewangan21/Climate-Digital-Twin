@@ -24,6 +24,7 @@ import {
   getResearchBenchmarks,
   getResearchUncertainty,
   getResearchExplainability,
+  getVerificationSummary,
 } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
@@ -33,17 +34,19 @@ export const ResearchAnalyticsPage = () => {
   const [benchmarks, setBenchmarks] = useState(null);
   const [uncertainty, setUncertainty] = useState(null);
   const [xai, setXai] = useState(null);
+  const [verification, setVerification] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [ov, bm, un, ex] = await Promise.all([
+    const [ov, bm, un, ex, vf] = await Promise.all([
       getResearchOverview(),
       getResearchBenchmarks(),
       getResearchUncertainty(),
       getResearchExplainability(),
+      getVerificationSummary(),
     ]);
     if (!bm.success) {
       setError(bm.error || 'Research outputs not yet available.');
@@ -52,6 +55,7 @@ export const ResearchAnalyticsPage = () => {
       setBenchmarks(bm.data);
       setUncertainty(un.data);
       setXai(ex.data);
+      if (vf.success) setVerification(vf.data);
     }
     setLoading(false);
   }, []);
@@ -339,6 +343,64 @@ export const ResearchAnalyticsPage = () => {
           )}
         </div>
       </div>
+
+      {/* Live & Locked Forecast Accuracy Verification Dashboard */}
+      {verification && (
+        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>Realized 24h Verification Ledger &amp; Horizon Baseline Benchmarks (ST-GNN+LSTM vs Persistence &amp; Climatology)</span>
+            </h3>
+            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${
+              verification.total_verified > 0
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+            }`}>
+              {verification.total_verified > 0
+                ? `${verification.total_verified} Verified Records`
+                : `Awaiting Target Window (${verification.pending_verification || 0} Pending)`}
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300">
+            {verification.note} Real-time issued forecasts remain strictly pending until their target calendar date completes in IST.
+          </p>
+
+          {(verification.locked_test_benchmark?.horizons || []).length > 0 && (
+            <div className="overflow-x-auto max-h-64">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th className="py-1.5 pr-3">Model</th>
+                    <th className="py-1.5 pr-2">Horizon</th>
+                    <th className="py-1.5 pr-2">Tmax MAE</th>
+                    <th className="py-1.5 pr-2">Tmax RMSE</th>
+                    <th className="py-1.5 pr-2">Tmax Skill</th>
+                    <th className="py-1.5 pr-2">Rain MAE</th>
+                    <th className="py-1.5">Rain CSI (2.5mm)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 font-mono">
+                  {verification.locked_test_benchmark.horizons
+                    .filter((r) => ['Persistence', 'SeasonalClimatology', 'XGBoost', 'GRU', 'ST-GNN+LSTM'].includes(r.model) && [1, 3, 7].includes(Number(r.horizon_days)))
+                    .map((r, i) => (
+                      <tr key={i} className={r.model === 'ST-GNN+LSTM' ? 'bg-cyan-500/10' : ''}>
+                        <td className="py-1.5 pr-3 font-sans font-semibold text-slate-200">{r.model}</td>
+                        <td className="py-1.5 pr-2">{r.horizon_days}d</td>
+                        <td className="py-1.5 pr-2 text-cyan-300">{r.tmax_mae}°C</td>
+                        <td className="py-1.5 pr-2">{r.tmax_rmse}°C</td>
+                        <td className="py-1.5 pr-2 text-emerald-300">{r.tmax_skill_score}</td>
+                        <td className="py-1.5 pr-2">{r.rain_mae} mm</td>
+                        <td className="py-1.5 text-indigo-300">{r.rain_csi_2_5mm}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

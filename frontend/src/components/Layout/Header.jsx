@@ -1,14 +1,11 @@
 import React from 'react';
 import { 
-  CloudSun, 
   MapPin, 
   RefreshCw, 
   Menu, 
-  ChevronDown,
-  Activity,
-  Sparkles
+  ChevronDown
 } from 'lucide-react';
-import { NAV_ITEMS } from './Sidebar';
+import { NAV_ITEMS } from '../../utils/navItems';
 
 export const Header = ({ 
   backendStatus, 
@@ -17,7 +14,7 @@ export const Header = ({
   activeDistrict, 
   setActiveDistrict, 
   activeTab, 
-  setActiveTab,
+  setActiveTab: _setActiveTab,
   setMobileOpen
 }) => {
   const currentNav = NAV_ITEMS.find(n => n.id === activeTab) || { label: 'Climate Dashboard' };

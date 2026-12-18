@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, CloudSun, MapPin, BrainCircuit } from 'lucide-react';
+import { CloudSun, MapPin, BrainCircuit } from 'lucide-react';
 
 export const StatusFooter = ({ backendStatus }) => {
   return (

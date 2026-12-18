@@ -1,41 +1,11 @@
 import React from 'react';
 import { 
-  Home, 
-  LayoutDashboard, 
-  Compass, 
-  History, 
-  BrainCircuit, 
-  CalendarDays, 
-  Sliders, 
-  PlaneTakeoff, 
-  Columns2, 
   LogIn, 
-  Info,
   ChevronLeft,
   ChevronRight,
   CloudSun,
-  Activity,
-  ShieldAlert,
-  BarChart3,
-  Factory
 } from 'lucide-react';
-
-export const NAV_ITEMS = [
-  { id: 'home', label: 'Home', icon: Home, description: 'Overview & Highlights' },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Live Weather Overview' },
-  { id: 'district-explorer', label: 'District Explorer', icon: Compass, description: '33 Districts Directory' },
-  { id: 'climate-history', label: 'Climate History', icon: History, description: 'Historical Weather Trends' },
-  { id: 'ai-prediction', label: 'AI Forecast', icon: BrainCircuit, description: 'Probabilistic P10/P50/P90 Outlook' },
-  { id: 'digital-twin', label: 'Digital Twin (EnKF)', icon: Activity, description: 'State Assimilation & Sync' },
-  { id: 'climate-risk', label: 'Climate Risk', icon: ShieldAlert, description: 'Heatwave, Drought & Compound' },
-  { id: 'nexus', label: 'Industry–Agri Nexus', icon: Factory, description: 'Coal, Steel, Paddy & Water Stress' },
-  { id: 'research-analytics', label: 'Research Analytics', icon: BarChart3, description: 'Benchmarks, Uncertainty & XAI' },
-  { id: '14-day-weather', label: '14-Day Weather', icon: CalendarDays, description: 'Past 7 + Today + Next 7' },
-  { id: 'scenario-simulation', label: 'Scenario Simulation', icon: Sliders, description: 'What-If Sensitivity Testing' },
-  { id: 'travel-assistant', label: 'Travel Assistant', icon: PlaneTakeoff, description: 'Trip Weather Advisory' },
-  { id: 'compare-districts', label: 'Compare Districts', icon: Columns2, description: 'Cross-District Comparison' },
-  { id: 'about', label: 'About Platform', icon: Info, description: 'Project Information & Sources' },
-];
+import { NAV_ITEMS } from '../../utils/navItems';
 
 export const Sidebar = ({
   activeTab,
@@ -46,7 +16,7 @@ export const Sidebar = ({
   setMobileOpen,
   backendStatus,
   user,
-  setUser
+  setUser: _setUser
 }) => {
   const handleNav = (tabId) => {
     setActiveTab(tabId);

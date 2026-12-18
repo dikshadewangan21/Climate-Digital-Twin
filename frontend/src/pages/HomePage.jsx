@@ -7,16 +7,10 @@ import {
   History, 
   Sliders, 
   PlaneTakeoff, 
-  Columns2, 
-  CloudSun,
-  ShieldCheck,
-  CheckCircle2,
-  TrendingUp,
-  Cpu,
-  Layers
+  Columns2
 } from 'lucide-react';
 
-export const HomePage = ({ setActiveTab, districts = [], activeDistrict }) => {
+export const HomePage = ({ setActiveTab, districts: _districts = [], activeDistrict: _activeDistrict }) => {
   return (
     <div className="space-y-12 animate-in fade-in duration-300 pb-12 max-w-7xl mx-auto">
       

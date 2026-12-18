@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getAlerts } from '../../services/api';
 import { 
-  Bell, 
-  AlertTriangle, 
   Flame, 
   CloudRain, 
   Droplets, 

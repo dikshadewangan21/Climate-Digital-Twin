@@ -529,6 +529,53 @@ export const getVerificationHistory = async (limit = 100, districtId = null) => 
   }
 };
 
+export const getTwin3DGeoJson = async () => {
+  try {
+    const response = await apiClient.get('/api/twin3d/geojson', { timeout: 25000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || '3D GeoJSON & DEM geometry unavailable' };
+  }
+};
+
+export const getTwin3DState = async ({ mode = 'live', historyDate = null, horizon = 1 } = {}) => {
+  try {
+    const params = { mode, horizon };
+    if (historyDate) params.history_date = historyDate;
+    const response = await apiClient.get('/api/twin3d/state', { params, timeout: 45000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || '3D Digital Twin state unavailable' };
+  }
+};
+
+export const getTwin3DDistrictDetail = async (districtId = 'raipur') => {
+  try {
+    const response = await apiClient.get(`/api/twin3d/district/${districtId}`, { timeout: 25000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'District 3D inspection unavailable' };
+  }
+};
+
+export const getDbHealth = async () => {
+  try {
+    const response = await apiClient.get('/api/admin/db-health', { timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Database health check failed' };
+  }
+};
+
+export const triggerDbBackup = async (keepLast = 5) => {
+  try {
+    const response = await apiClient.post('/api/admin/db-backup', null, { params: { keep_last: keepLast }, timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Database backup failed' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -563,6 +610,11 @@ export default {
   getProviderHealth,
   getVerificationSummary,
   getVerificationHistory,
+  getTwin3DGeoJson,
+  getTwin3DState,
+  getTwin3DDistrictDetail,
+  getDbHealth,
+  triggerDbBackup,
   getExtremeRiskEvents,
   runAdvancedScenario,
   getNexusOverview,

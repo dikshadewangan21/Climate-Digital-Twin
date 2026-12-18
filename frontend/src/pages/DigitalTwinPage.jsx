@@ -22,8 +22,8 @@ export const DigitalTwinPage = ({
   activeDistrict, 
   setActiveDistrict, 
   setActiveTab, 
-  backendStatus, 
-  onRefresh
+  backendStatus: _backendStatus, 
+  onRefresh: _onRefresh
 }) => {
   const [selectedVariable, setSelectedVariable] = useState('temperature');
   const [activeStateMode, setActiveStateMode] = useState('current');

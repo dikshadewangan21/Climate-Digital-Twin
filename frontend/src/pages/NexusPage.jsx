@@ -18,6 +18,8 @@ import {
   Bar,
   LineChart,
   Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -361,9 +363,33 @@ export const NexusPage = () => {
             </div>
           </div>
 
+          {/* 2025 MODIS MOD13Q1 Seasonal Curve & Phenology Trends */}
+          {(agricultural.modis_seasonal_curve || []).length > 0 && (
+            <div className="p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-white">NASA MODIS MOD13Q1 (2025) — 16-Day Statewide NDVI Envelope (Min / Mean / Max)</h2>
+                <span className="text-[11px] font-mono text-emerald-300">759 verified composites across 33 districts</span>
+              </div>
+              <div className="h-[220px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={agricultural.modis_seasonal_curve}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="date" tickFormatter={(v) => String(v).slice(5)} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                    <YAxis domain={[0.15, 0.85]} tick={{ fill: '#94a3b8', fontSize: 10 }} />
+                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: 11 }} />
+                    <Legend />
+                    <Area type="monotone" dataKey="max_ndvi" name="State Max NDVI" stroke="#34d399" fill="#10b981" fillOpacity={0.12} />
+                    <Area type="monotone" dataKey="mean_ndvi" name="State Mean NDVI" stroke="#10b981" strokeWidth={2.5} fill="#059669" fillOpacity={0.25} />
+                    <Area type="monotone" dataKey="min_ndvi" name="State Min NDVI" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.08} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
           {/* 33 Districts Agricultural Table */}
           <div className="p-5 rounded-3xl bg-slate-900/80 border border-slate-800 overflow-x-auto">
-            <h2 className="text-sm font-bold text-white mb-3">All 33 Districts — Crop-Stage Stress, MODIS 2025 VCI &amp; Published Paddy References</h2>
+            <h2 className="text-sm font-bold text-white mb-3">All 33 Districts — Crop-Stage Stress, MODIS 2025 VCI, Multi-Year Climate Trend &amp; DES References</h2>
             <table className="w-full text-xs text-left">
               <thead className="text-slate-400 border-b border-slate-800">
                 <tr>
@@ -375,6 +401,7 @@ export const NexusPage = () => {
                   <th className="py-2 pr-2">Flowering</th>
                   <th className="py-2 pr-2">MODIS VCI%</th>
                   <th className="py-2 pr-2">SPI-30</th>
+                  <th className="py-2 pr-2">2017–25 Tmax / Rain Trend</th>
                   <th className="py-2">DES Ref Status</th>
                 </tr>
               </thead>
@@ -389,6 +416,11 @@ export const NexusPage = () => {
                     <td className="py-1.5 pr-2 font-mono text-rose-300">{d.stage_scores.flowering}</td>
                     <td className="py-1.5 pr-2 font-mono text-emerald-300">{d.modis_2025 ? `${d.modis_2025.vci_mean_2025_pct}%` : 'N/A'}</td>
                     <td className="py-1.5 pr-2 font-mono">{d.kharif_mean_spi30}</td>
+                    <td className="py-1.5 pr-2 font-mono text-[11px] text-cyan-300">
+                      {d.climate_trend
+                        ? `${d.climate_trend.tmax_trend_c_per_decade >= 0 ? '+' : ''}${d.climate_trend.tmax_trend_c_per_decade}°C/dec • ${d.climate_trend.annual_rain_trend_mm_per_yr >= 0 ? '+' : ''}${d.climate_trend.annual_rain_trend_mm_per_yr} mm/yr`
+                        : 'N/A'}
+                    </td>
                     <td className="py-1.5 text-[11px] text-slate-400">
                       {d.published_paddy_reference?.reference_area_lakh_ha
                         ? `${d.published_paddy_reference.reference_area_lakh_ha} L ha (${d.published_paddy_reference.status})`
