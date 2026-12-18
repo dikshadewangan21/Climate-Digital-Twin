@@ -74,7 +74,9 @@ export const ResearchAnalyticsPage = () => {
   const exp2 = benchmarks?.exp2_horizon_comparison || [];
   const exp3 = benchmarks?.exp3_spatial_generalization || [];
   const exp6 = benchmarks?.exp6_ablation_study || [];
+  const r2Mape = benchmarks?.extended_r2_mape || [];
   const featAbl = xai?.feature_ablation || [];
+  const permImp = xai?.permutation_importance?.groups || [];
   const igTmax = (xai?.integrated_gradients?.targets?.temperature_2m_max?.global_feature_ranking || []).slice(0, 10);
   const xgbShap = (xai?.xgboost_treeshap?.ranking || []).slice(0, 10);
 
@@ -271,16 +273,52 @@ export const ResearchAnalyticsPage = () => {
             </table>
           </div>
 
-          <div className="pt-3 border-t border-slate-800">
-            <div className="text-xs font-bold text-slate-300 mb-2">Feature-Group Masking Impact (Δ Tmax MAE)</div>
-            <div className="grid grid-cols-2 gap-2 text-[11px]">
-              {featAbl.filter((f) => f.ablated_group !== 'none (full_features)').map((f) => (
-                <div key={f.ablated_group} className="p-2 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
-                  <span className="text-slate-400">{f.ablated_group}</span>
-                  <span className="font-mono text-amber-300">+{f.delta_tmax_mae_c}°C</span>
-                </div>
-              ))}
+          <div className="pt-3 border-t border-slate-800 space-y-3">
+            <div>
+              <div className="text-xs font-bold text-slate-300 mb-2">Feature-Group Masking Impact (Δ Tmax MAE)</div>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                {featAbl.filter((f) => f.ablated_group !== 'none (full_features)').map((f) => (
+                  <div key={f.ablated_group} className="p-2 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+                    <span className="text-slate-400">{f.ablated_group}</span>
+                    <span className="font-mono text-amber-300">+{f.delta_tmax_mae_c}°C</span>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {permImp.length > 0 && (
+              <div>
+                <div className="text-xs font-bold text-slate-300 mb-2">
+                  Permutation Importance on Test Split (ST-GNN vs XGBoost Δ Tmax MAE)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  {permImp.map((p) => (
+                    <div key={p.feature_group} className="p-2 rounded-lg bg-slate-950 border border-slate-800 flex justify-between gap-2">
+                      <span className="text-slate-400 capitalize">{p.feature_group.replace(/_/g, ' ')}</span>
+                      <span className="font-mono text-cyan-300">
+                        +{p.stgnn_delta_tmax_mae_c}°C / +{p.xgboost_delta_tmax_mae_c ?? '--'}°C
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {r2Mape.length > 0 && (
+              <div>
+                <div className="text-xs font-bold text-slate-300 mb-2">Explained Variance (R²) — Test Split</div>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  {r2Mape.map((row) => (
+                    <div key={row.model} className="p-2 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+                      <span className="text-slate-300">{row.model}</span>
+                      <span className="font-mono text-emerald-300">
+                        Tmax R²={row.tmax_r2} · Rain R²={row.rain_r2}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

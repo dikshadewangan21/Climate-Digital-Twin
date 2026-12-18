@@ -362,3 +362,114 @@ def compute_xgboost_shap_summary(
         "num_samples": int(len(X_tab)),
         "ranking": ranking,
     }
+
+
+def compute_permutation_importance(
+    stgnn_model: torch.nn.Module,
+    xgb_model: Any | None,
+    X_test_scaled: np.ndarray,
+    Y_test_raw: np.ndarray,
+    static_feats: np.ndarray,
+    adj_norm: np.ndarray,
+    target_scaler: Any,
+    n_repeats: int = 3,
+    seed: int = 42,
+    device: str = "cpu",
+) -> dict[str, Any]:
+    """
+    Model-agnostic Permutation Feature Importance across feature groups on the
+    unseen chronological Test split (`2024-07-08..2026-09-13`).
+    Permutes each feature group's columns across test samples (preserving marginal
+    distribution while breaking temporal/cross-feature signal) without retraining.
+    """
+    rng = np.random.default_rng(seed)
+    stgnn_model.eval()
+    s_t = torch.tensor(static_feats, dtype=torch.float32, device=device)
+    a_t = torch.tensor(adj_norm, dtype=torch.float32, device=device)
+    adj_mask = (a_t > 0).float()
+
+    tmax_idx = TARGETS.index("temperature_2m_max")
+    rain_idx = TARGETS.index("precipitation_sum")
+
+    def _eval_stgnn(X_in: np.ndarray) -> tuple[float, float, float, float]:
+        preds_list = []
+        with torch.no_grad():
+            for i in range(0, len(X_in), 32):
+                xb = torch.tensor(X_in[i : i + 32], dtype=torch.float32, device=device)
+                pb = stgnn_model(xb, s_t, a_t, adj_mask)[..., 1].cpu().numpy()
+                preds_list.append(pb)
+        p_sc = np.concatenate(preds_list, axis=0)
+        B, N, H, D = p_sc.shape
+        p_rw = target_scaler.inverse_transform(p_sc.reshape(-1, D)).reshape(B, N, H, D)
+        p_rw[..., rain_idx] = np.maximum(0.0, p_rw[..., rain_idx])
+        tm_mae = float(np.mean(np.abs(p_rw[..., tmax_idx] - Y_test_raw[..., tmax_idx])))
+        tm_rmse = float(np.sqrt(np.mean((p_rw[..., tmax_idx] - Y_test_raw[..., tmax_idx]) ** 2)))
+        rn_mae = float(np.mean(np.abs(p_rw[..., rain_idx] - Y_test_raw[..., rain_idx])))
+        rn_rmse = float(np.sqrt(np.mean((p_rw[..., rain_idx] - Y_test_raw[..., rain_idx]) ** 2)))
+        return tm_mae, tm_rmse, rn_mae, rn_rmse
+
+    def _eval_xgb(X_in: np.ndarray) -> tuple[float, float] | None:
+        if xgb_model is None:
+            return None
+        B, N, T, F = X_in.shape
+        p_sc = xgb_model.predict(X_in.reshape(B * N, T, F)).reshape(B, N, len(xgb_model.model.estimators_) // len(TARGETS), len(TARGETS))
+        D = len(TARGETS)
+        p_rw = target_scaler.inverse_transform(p_sc.reshape(-1, D)).reshape(B, N, -1, D)
+        p_rw[..., rain_idx] = np.maximum(0.0, p_rw[..., rain_idx])
+        tm_mae = float(np.mean(np.abs(p_rw[..., tmax_idx] - Y_test_raw[..., tmax_idx])))
+        rn_mae = float(np.mean(np.abs(p_rw[..., rain_idx] - Y_test_raw[..., rain_idx])))
+        return tm_mae, rn_mae
+
+    base_tm, base_tr, base_rm, base_rr = _eval_stgnn(X_test_scaled)
+    xgb_base = _eval_xgb(X_test_scaled)
+
+    group_rows: list[dict[str, Any]] = []
+    for gname, cols in FEATURE_GROUPS.items():
+        col_indices = [DYN_FEATURES.index(c) for c in cols if c in DYN_FEATURES]
+        if not col_indices:
+            continue
+        tm_deltas, tr_deltas, rm_deltas, rr_deltas = [], [], [], []
+        xgb_tm_deltas, xgb_rm_deltas = [], []
+        for _ in range(n_repeats):
+            Xp = X_test_scaled.copy()
+            perm_idx = rng.permutation(len(Xp))
+            for ci in col_indices:
+                Xp[:, :, :, ci] = Xp[perm_idx, :, :, ci]
+            tm, tr, rm, rr = _eval_stgnn(Xp)
+            tm_deltas.append(tm - base_tm)
+            tr_deltas.append(tr - base_tr)
+            rm_deltas.append(rm - base_rm)
+            rr_deltas.append(rr - base_rr)
+            if xgb_base is not None:
+                xm = _eval_xgb(Xp)
+                if xm is not None:
+                    xgb_tm_deltas.append(xm[0] - xgb_base[0])
+                    xgb_rm_deltas.append(xm[1] - xgb_base[1])
+
+        row: dict[str, Any] = {
+            "feature_group": gname,
+            "num_features": len(col_indices),
+            "stgnn_delta_tmax_mae_c": round(float(np.mean(tm_deltas)), 4),
+            "stgnn_delta_tmax_mae_std": round(float(np.std(tm_deltas)), 4),
+            "stgnn_delta_tmax_rmse_c": round(float(np.mean(tr_deltas)), 4),
+            "stgnn_delta_rain_mae_mm": round(float(np.mean(rm_deltas)), 4),
+            "stgnn_delta_rain_rmse_mm": round(float(np.mean(rr_deltas)), 4),
+        }
+        if xgb_tm_deltas:
+            row["xgboost_delta_tmax_mae_c"] = round(float(np.mean(xgb_tm_deltas)), 4)
+            row["xgboost_delta_rain_mae_mm"] = round(float(np.mean(xgb_rm_deltas)), 4)
+        group_rows.append(row)
+
+    group_rows.sort(key=lambda r: r["stgnn_delta_tmax_mae_c"], reverse=True)
+    return {
+        "method": "Group Permutation Importance (n_repeats=3, unseen Test split)",
+        "baseline_stgnn": {
+            "tmax_mae_c": round(base_tm, 4),
+            "tmax_rmse_c": round(base_tr, 4),
+            "rain_mae_mm": round(base_rm, 4),
+            "rain_rmse_mm": round(base_rr, 4),
+        },
+        "groups": group_rows,
+        "scientific_note": "Permutation importance reflects predictive dependence in held-out testing and is correlational, not causal proof.",
+    }
+

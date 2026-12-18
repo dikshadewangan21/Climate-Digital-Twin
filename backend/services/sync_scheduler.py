@@ -727,7 +727,7 @@ async def _scheduler_loop() -> None:
             if age_sec < interval_sec * 0.8:
                 need_startup = False
         if need_startup:
-            await asyncio.to_thread(execute_sync_cycle, "startup", False, True)
+            await asyncio.to_thread(execute_sync_cycle, trigger="startup", force_refresh=False, refresh_soil=True)
     except Exception as exc:
         logger.warning("Startup background sync skipped/failed: %s", exc)
 
@@ -738,7 +738,7 @@ async def _scheduler_loop() -> None:
         try:
             # Periodic leader lock across multi-worker processes
             if await asyncio.to_thread(acquire_db_lock, "scheduler_leader_lock", HOLDER_ID, max(60, interval_sec - 30)):
-                await asyncio.to_thread(execute_sync_cycle, "scheduled", True, True)
+                await asyncio.to_thread(execute_sync_cycle, trigger="scheduled", force_refresh=True, refresh_soil=True)
         except Exception as exc:
             logger.warning("Scheduled sync error: %s", exc)
 

@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Flame,
   ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -212,6 +213,20 @@ export const AIPredictionPage = ({
         <ErrorState message={error} onRetry={fetchAIData} />
       ) : (
         <div className="space-y-6">
+          {probForecast?.ood_assessment?.is_ood && (
+            <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex items-start gap-3 text-xs text-amber-100">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-bold text-amber-300 uppercase tracking-wider">
+                  Unusual Weather Pattern Alert (Max z = {probForecast.ood_assessment.max_abs_z_score})
+                </div>
+                <p className="text-amber-100/90 leading-relaxed">
+                  {probForecast.ood_assessment.caveat}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Forecast Range Cards */}
           {horizons.length > 0 && (
             <div className="space-y-3">
@@ -221,7 +236,7 @@ export const AIPredictionPage = ({
                   <span>1, 3, 5 &amp; 7-Day Forecast (Low / Expected / High Range)</span>
                 </h3>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/30 text-emerald-300 font-mono">
-                  Reliability Checked
+                  {probForecast?.ood_assessment?.is_ood ? 'Out-of-Range Notice' : 'Reliability Checked'}
                 </span>
               </div>
 

@@ -24,7 +24,7 @@ from assimilation.twin_manager import DigitalTwinManager, STATE_VARS
 from data.district_graph import DEFAULT_ELEVATIONS_M, build_district_graph
 from data.multi_source_fusion import FUSED_CSV, IMD_VAL_JSON, QC_REPORT_JSON
 from data_locations import DISTRICTS, get_district_by_id
-from explainability.shap_explainer import explain_single_district
+from explainability.shap_explainer import FEATURE_LABELS, explain_single_district
 from models.gru_model import MultiHorizonGRU
 from models.st_gnn_lstm import STGNNLSTM
 from risk.extreme_events import (
@@ -89,6 +89,86 @@ def _load_master_results() -> dict[str, Any]:
             "Research experiment results not yet generated. Run `python -m evaluation.run_experiments`.",
         )
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_extended_validation() -> dict[str, Any]:
+    path = RESULTS_DIR / "extended_validation_metrics.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _compute_input_ood_flags(
+    X_raw_district: np.ndarray,
+    feature_scaler: Any,
+    z_threshold: float = 3.5,
+) -> dict[str, Any]:
+    """
+    Compare a district's 7-day raw input window (T=7, F=16) against the
+    training-only (`2016-09-13..2022-06-30`) StandardScaler mean and scale.
+    Flags anomalous inputs exceeding `|z| >= 3.5` so downstream users are warned
+    when model outputs extrapolate outside validated training coverage.
+    """
+    mean_ = np.asarray(feature_scaler.mean_, dtype=np.float64)
+    scale_ = np.maximum(np.asarray(feature_scaler.scale_, dtype=np.float64), 1e-6)
+    latest = np.asarray(X_raw_district[-1], dtype=np.float64)
+    z_mat = (np.asarray(X_raw_district, dtype=np.float64) - mean_) / scale_
+
+    ignored = {"doy_sin", "doy_cos"}
+    flagged: list[dict[str, Any]] = []
+    moderate: list[dict[str, Any]] = []
+    max_abs_z = 0.0
+
+    for idx, fname in enumerate(DYN_FEATURES):
+        if fname in ignored or scale_[idx] <= 1e-5:
+            continue
+        col_max_z = float(np.max(np.abs(z_mat[:, idx])))
+        if col_max_z > max_abs_z:
+            max_abs_z = col_max_z
+        entry = {
+            "feature": fname,
+            "label": FEATURE_LABELS.get(fname, fname),
+            "latest_value": round(float(latest[idx]), 3),
+            "train_mean": round(float(mean_[idx]), 3),
+            "train_std": round(float(scale_[idx]), 3),
+            "max_abs_z": round(col_max_z, 2),
+        }
+        if col_max_z >= z_threshold:
+            flagged.append(entry)
+        elif col_max_z >= 2.5:
+            moderate.append(entry)
+
+    flagged.sort(key=lambda r: r["max_abs_z"], reverse=True)
+    moderate.sort(key=lambda r: r["max_abs_z"], reverse=True)
+    is_ood = len(flagged) > 0
+    status = (
+        "out_of_distribution"
+        if is_ood
+        else ("shifted_distribution" if len(moderate) > 0 else "in_distribution")
+    )
+    caveat = (
+        f"Input weather exceeds {z_threshold}σ from 2016–2022 training distribution "
+        f"({', '.join(f['label'] for f in flagged[:3])}); forecast & conformal reliability may degrade."
+        if is_ood
+        else (
+            "Moderate seasonal shift (2.5–3.5σ) detected; interval coverage should be interpreted cautiously."
+            if moderate
+            else "All weather inputs fall within validated 2016–2022 training distribution bounds."
+        )
+    )
+    return {
+        "is_ood": is_ood,
+        "status": status,
+        "max_abs_z_score": round(max_abs_z, 2),
+        "threshold_sigma": z_threshold,
+        "reference_split": "train_2016_09_to_2022_06",
+        "flagged_features": flagged,
+        "moderate_shift_features": moderate[:5],
+        "caveat": caveat,
+    }
 
 
 def _load_research_models() -> dict[str, Any]:
@@ -226,8 +306,9 @@ def research_overview():
 
 @router.get("/api/research/benchmarks")
 def research_benchmarks():
-    """Return Exp 1 (7 models), Exp 2 (horizons), Exp 3 (spatial generalization), Exp 6 (ablation), and actual vs predicted series."""
+    """Return Exp 1 (7 models), Exp 2 (horizons), Exp 3 (spatial generalization), Exp 6 (ablation), and extended metrics."""
     master = _load_master_results()
+    ext = _load_extended_validation()
     return {
         "exp1_model_comparison": master["exp1_model_comparison"],
         "exp1_multiseed_summary": master.get("exp1_multiseed_summary", []),
@@ -237,6 +318,9 @@ def research_benchmarks():
         "training_histories": master["training_histories"],
         "sample_actual_vs_predicted": master["sample_actual_vs_predicted"],
         "district_performance": pd.read_csv(RESULTS_DIR / "exp1_district_performance.csv").to_dict(orient="records"),
+        "extended_r2_mape": ext.get("r2_and_mape_comparison", []),
+        "seasonal_model_performance": ext.get("seasonal_model_performance", []),
+        "dry_spell_detection": ext.get("dry_spell_detection", []),
     }
 
 
@@ -252,12 +336,14 @@ def research_uncertainty():
 
 @router.get("/api/research/explainability")
 def research_explainability():
-    """Return global/seasonal Integrated Gradients, TreeSHAP, and feature-group ablation."""
+    """Return global/seasonal Integrated Gradients, TreeSHAP, feature-group ablation, and permutation importance."""
     master = _load_master_results()
+    ext = _load_extended_validation()
     return {
         "integrated_gradients": master["explainability"]["integrated_gradients"],
         "xgboost_treeshap": master["explainability"]["xgboost_treeshap"],
         "feature_ablation": master["exp6_feature_ablation"],
+        "permutation_importance": ext.get("permutation_importance", {}),
     }
 
 
@@ -433,6 +519,8 @@ def research_probabilistic_forecast(
             },
         })
 
+    ood_assessment = _compute_input_ood_flags(X_raw_33[d_idx], bundle["feature_scaler"])
+
     try:
         save_forecasts_to_db(meta["id"], archive_rows, model_name=model)
     except Exception:
@@ -443,6 +531,7 @@ def research_probabilistic_forecast(
         "model_selected": model,
         "uncertainty_method": "Conformalized Quantile Regression (80% P10-P90 interval)",
         "exceedance_methodology": EXCEEDANCE_METHODOLOGY,
+        "ood_assessment": ood_assessment,
         "data_source": src,
         "data_type": "forecast",
         "observed_at": dfresh.get("observed_at") or win.get("hist_tail_date"),

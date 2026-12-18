@@ -586,15 +586,23 @@ def get_seasonal_drift_monitor(
         locked_picp = round(float(locked["picp"]) * 100.0, 2) if "picp" in locked else None
 
         reasons: list[str] = []
-        if agg.get("count", 0) > 0:
+        r_count = int(agg.get("count", 0) or 0)
+        min_cov_samples = 10
+        if r_count >= min_cov_samples:
             if agg.get("tmax_mae_c", 0.0) > mae_threshold_c:
                 reasons.append(f"Realized Tmax MAE {agg['tmax_mae_c']}°C > {mae_threshold_c}°C threshold")
             if agg.get("tmax_rmse_c", 0.0) > rmse_threshold_c:
                 reasons.append(f"Realized Tmax RMSE {agg['tmax_rmse_c']}°C > {rmse_threshold_c}°C threshold")
             if agg.get("tmax_p10_p90_coverage_pct", 100.0) < picp_min_pct:
                 reasons.append(f"Realized PICP {agg['tmax_p10_p90_coverage_pct']}% < {picp_min_pct}% min")
-        elif locked_picp is not None and locked_picp < picp_min_pct:
-            reasons.append(f"Locked test CQR PICP {locked_picp}% < {picp_min_pct}% min")
+        else:
+            if r_count > 0:
+                if agg.get("tmax_mae_c", 0.0) > mae_threshold_c:
+                    reasons.append(f"Realized Tmax MAE {agg['tmax_mae_c']}°C > {mae_threshold_c}°C threshold")
+                if agg.get("tmax_rmse_c", 0.0) > rmse_threshold_c:
+                    reasons.append(f"Realized Tmax RMSE {agg['tmax_rmse_c']}°C > {rmse_threshold_c}°C threshold")
+            if locked_picp is not None and locked_picp < picp_min_pct:
+                reasons.append(f"Locked test CQR PICP {locked_picp}% < {picp_min_pct}% min")
 
         drift_flag = len(reasons) > 0
         if drift_flag:
@@ -617,8 +625,12 @@ def get_seasonal_drift_monitor(
             "drift_reasons": reasons,
             "monitoring_source": (
                 "Realized DB Verification"
-                if agg.get("count", 0) > 0
-                else "Locked Unseen Test Reference (awaiting realized DB window)"
+                if r_count >= min_cov_samples
+                else (
+                    f"Realized DB Verification (n={r_count} < {min_cov_samples}; PICP checked against Locked Test)"
+                    if r_count > 0
+                    else "Locked Unseen Test Reference (awaiting realized DB window)"
+                )
             ),
         })
 
@@ -626,12 +638,13 @@ def get_seasonal_drift_monitor(
     cutoff_date = (datetime.now(IST).date() - timedelta(days=rolling_days)).isoformat()
     rolling_rows = [v for v in verifs if (v.target_date or "") >= cutoff_date]
     rolling_agg = _aggregate_group(rolling_rows)
+    rolling_count = int(rolling_agg.get("count", 0) or 0)
     rolling_drift = False
-    if rolling_agg.get("count", 0) > 0:
+    if rolling_count > 0:
         if (
             rolling_agg.get("tmax_mae_c", 0.0) > mae_threshold_c
             or rolling_agg.get("tmax_rmse_c", 0.0) > rmse_threshold_c
-            or rolling_agg.get("tmax_p10_p90_coverage_pct", 100.0) < picp_min_pct
+            or (rolling_count >= 10 and rolling_agg.get("tmax_p10_p90_coverage_pct", 100.0) < picp_min_pct)
         ):
             rolling_drift = True
             any_alert = True

@@ -303,3 +303,65 @@ def test_live_end_to_end_33_districts_and_sync_endpoints():
     assert sim["data_type"] == "simulated"
     assert sim["is_live"] is False
     assert "uncertainty_sensitivity_band" in sim
+
+
+def test_scheduler_loop_uses_valid_keyword_arguments():
+    """Regression guard: _scheduler_loop must not crash with TypeError calling execute_sync_cycle positionally."""
+    import asyncio
+    from unittest.mock import patch
+    from services import sync_scheduler
+
+    calls = []
+
+    def fake_execute_sync_cycle(*args, **kwargs):
+        # Strictly bind against real signature so positional bugs fail immediately
+        assert len(args) == 0, f"Positional args passed to keyword-only execute_sync_cycle: {args}"
+        calls.append(kwargs)
+        return {"sync_status": "success", "districts_updated": 33}
+
+    async def _run_once():
+        with (
+            patch.object(sync_scheduler, "get_sync_status", return_value={"last_successful_sync": None}),
+            patch.object(sync_scheduler, "execute_sync_cycle", side_effect=fake_execute_sync_cycle),
+            patch.object(sync_scheduler, "acquire_db_lock", return_value=True),
+            patch.object(sync_scheduler.asyncio, "sleep", side_effect=asyncio.CancelledError),
+        ):
+            try:
+                await sync_scheduler._scheduler_loop()
+            except asyncio.CancelledError:
+                pass
+
+    asyncio.run(_run_once())
+    assert len(calls) >= 1
+    assert calls[0]["trigger"] == "startup"
+    assert calls[0]["force_refresh"] is False
+    assert calls[0]["refresh_soil"] is True
+
+
+def test_research_forecast_ood_detection():
+    """Verify OOD flagging helper detects extreme >3.5 sigma inputs vs 2016-2022 training scaler."""
+    import numpy as np
+    from sklearn.preprocessing import StandardScaler
+    from api.research import _compute_input_ood_flags
+    from training.chronological_pipeline import DYN_FEATURES
+
+    scaler = StandardScaler()
+    # Fit synthetic scaler on clean baseline centered at 30C Tmax, 0 rain, etc.
+    train_mat = np.zeros((200, len(DYN_FEATURES)), dtype=np.float32)
+    rng = np.random.default_rng(42)
+    train_mat = rng.normal(loc=25.0, scale=2.0, size=(200, len(DYN_FEATURES))).astype(np.float32)
+    scaler.fit(train_mat)
+
+    in_dist_window = np.full((7, len(DYN_FEATURES)), 25.5, dtype=np.float32)
+    res_in = _compute_input_ood_flags(in_dist_window, scaler)
+    assert res_in["is_ood"] is False
+    assert res_in["status"] == "in_distribution"
+
+    ood_window = in_dist_window.copy()
+    ood_window[-1, DYN_FEATURES.index("temperature_2m_max")] = 55.0  # extreme z >> 3.5
+    res_ood = _compute_input_ood_flags(ood_window, scaler)
+    assert res_ood["is_ood"] is True
+    assert res_ood["status"] == "out_of_distribution"
+    assert res_ood["max_abs_z_score"] > 3.5
+    assert any(f["feature"] == "temperature_2m_max" for f in res_ood["flagged_features"])
+
