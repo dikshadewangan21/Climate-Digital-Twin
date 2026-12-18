@@ -14,6 +14,7 @@ import {
   BarChart3,
   Factory,
   Globe2,
+  Truck,
 } from 'lucide-react';
 
 export const NAV_ITEMS = [
@@ -26,6 +27,7 @@ export const NAV_ITEMS = [
   { id: 'digital-twin', label: 'Digital Twin (EnKF)', icon: Activity, description: 'State Assimilation & Sync' },
   { id: 'climate-risk', label: 'Climate Risk', icon: ShieldAlert, description: 'Heatwave, Drought & Compound' },
   { id: 'nexus', label: 'Industry–Agri Nexus', icon: Factory, description: 'Coal, Steel, Paddy & Water Stress' },
+  { id: 'logistics', label: 'Mobility & Logistics Risk', icon: Truck, description: 'Freight Corridors & Safe Windows' },
   { id: 'research-analytics', label: 'Research Analytics', icon: BarChart3, description: 'Benchmarks, Uncertainty & XAI' },
   { id: '14-day-weather', label: '14-Day Weather', icon: CalendarDays, description: 'Past 7 + Today + Next 7' },
   { id: 'scenario-simulation', label: 'Scenario Simulation', icon: Sliders, description: 'What-If Sensitivity Testing' },

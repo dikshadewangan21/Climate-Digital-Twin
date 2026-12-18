@@ -623,6 +623,15 @@ export const getDynamicVulnerability = async (weights = null) => {
   }
 };
 
+export const getLogisticsCorridors = async () => {
+  try {
+    const response = await apiClient.get('/api/logistics/corridors', { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Corridor logistics risk unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -662,6 +671,7 @@ export default {
   getMitigationHubs,
   simulateMitigation,
   getDynamicVulnerability,
+  getLogisticsCorridors,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,

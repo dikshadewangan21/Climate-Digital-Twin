@@ -30,20 +30,27 @@ for (const fn of [
   'getDbHealth',
   'triggerDbBackup',
   'getNexusOverview',
+  'getVerificationRainfallRegimes',
+  'getProvenanceQualitySummary',
+  'getMitigationHubs',
+  'simulateMitigation',
+  'getDynamicVulnerability',
+  'getLogisticsCorridors',
 ]) {
   assert.ok(apiSrc.includes(`export const ${fn}`), `api.js must export ${fn}`);
 }
 
 const navSrc = fs.readFileSync(path.join(FE_ROOT, 'src', 'utils', 'navItems.js'), 'utf-8');
-for (const tabId of ['climate-map-3d', 'digital-twin', 'nexus', 'research-analytics', 'climate-risk']) {
+for (const tabId of ['climate-map-3d', 'digital-twin', 'nexus', 'logistics', 'research-analytics', 'climate-risk']) {
   assert.ok(navSrc.includes(`id: '${tabId}'`), `NAV_ITEMS must register tab '${tabId}'`);
 }
 
 const appSrc = fs.readFileSync(path.join(FE_ROOT, 'src', 'App.jsx'), 'utf-8');
 assert.ok(appSrc.includes('ClimateMap3DPage'), 'App.jsx must wire ClimateMap3DPage');
+assert.ok(appSrc.includes('MobilityLogisticsPage'), 'App.jsx must wire MobilityLogisticsPage');
 
 // 3. Verify dist production bundle exists and is non-empty
 const distIdx = path.join(FE_ROOT, 'dist', 'index.html');
 assert.ok(fs.existsSync(distIdx), 'Production Vite build dist/index.html must exist');
 
-console.log('PASSED: All frontend 33-district GeoJSON, DEM, API contract, routing & build integration checks passed.');
+console.log('PASSED: All frontend 33-district GeoJSON, DEM, Modules 1-5 API contract, routing & build checks passed.');
