@@ -20,6 +20,8 @@ Scientific Integrity:
 
 from __future__ import annotations
 
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -260,12 +262,11 @@ def _evaluate_all_33_districts_cdss() -> dict[str, Any]:
     from api.research import _compute_input_ood_flags, _load_research_models, _run_stgnn_quantiles
 
     bundle = _load_research_models()
-    win = build_aligned_33_window(use_live_overlay=True)
+    live_batch = live_weather_all_33(past_days=7, forecast_days=8, include_hourly=True)
+    win = build_aligned_33_window(use_live_overlay=True, batch_weather=live_batch)
     X_raw_33 = win["X_raw_33"]
     district_ids = win["district_ids"]
     q_cal_33 = _run_stgnn_quantiles(bundle, X_raw_33)  # (33, 4, 7, 3)
-
-    live_batch = live_weather_all_33(past_days=1, forecast_days=3, include_hourly=False)
     persisted_twin = load_persisted_twin_state()
     twin_by_id = {
         r["district_id"]: r for r in (persisted_twin or {}).get("districts", []) if r.get("district_id")
@@ -578,13 +579,28 @@ def _evaluate_all_33_districts_cdss() -> dict[str, Any]:
     }
 
 
+_CDSS_LOCK = threading.Lock()
+_CDSS_CACHE: tuple[float, dict[str, Any]] | None = None
+_CDSS_CACHE_TTL_SECONDS = 180.0
+
+
 def get_cdss_state_overview() -> dict[str, Any]:
-    return _evaluate_all_33_districts_cdss()
+    global _CDSS_CACHE
+    now = time.monotonic()
+    if _CDSS_CACHE is not None and (now - _CDSS_CACHE[0]) < _CDSS_CACHE_TTL_SECONDS:
+        return _CDSS_CACHE[1]
+    with _CDSS_LOCK:
+        now = time.monotonic()
+        if _CDSS_CACHE is not None and (now - _CDSS_CACHE[0]) < _CDSS_CACHE_TTL_SECONDS:
+            return _CDSS_CACHE[1]
+        data = _evaluate_all_33_districts_cdss()
+        _CDSS_CACHE = (time.monotonic(), data)
+        return data
 
 
 def get_cdss_district_brief(district_id: str) -> dict[str, Any]:
     meta = get_district_by_id(district_id)
-    overview = _evaluate_all_33_districts_cdss()
+    overview = get_cdss_state_overview()
     target = next((r for r in overview["districts"] if r["district_id"] == meta["id"]), None)
     return {
         "source": overview["source"],

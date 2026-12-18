@@ -701,7 +701,7 @@ export const downloadResearchExportBundle = async (format = 'markdown') => {
 
 export const getCdssStateOverview = async () => {
   try {
-    const response = await apiClient.get('/api/cdss/state-overview');
+    const response = await apiClient.get('/api/cdss/state-overview', { timeout: 60000 });
     return { success: true, data: response.data };
   } catch (error) {
     return { success: false, error: error.message || 'Decision support overview unavailable' };
@@ -710,7 +710,7 @@ export const getCdssStateOverview = async () => {
 
 export const getCdssDistrictBrief = async (districtId = 'raipur') => {
   try {
-    const response = await apiClient.get(`/api/cdss/district/${districtId.toLowerCase()}`);
+    const response = await apiClient.get(`/api/cdss/district/${districtId.toLowerCase()}`, { timeout: 60000 });
     return { success: true, data: response.data };
   } catch (error) {
     return { success: false, error: error.message || 'District decision brief unavailable' };

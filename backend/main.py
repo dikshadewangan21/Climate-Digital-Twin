@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -21,16 +22,30 @@ from api.trends import router as trends_router
 from api.replay import router as replay_router
 from api.cdss import router as cdss_router
 from db.session import init_db_schema
+from services.decision_support import get_cdss_state_overview
 from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
+
+
+async def _warmup_cdss_background() -> None:
+    await asyncio.sleep(2.0)
+    try:
+        await asyncio.to_thread(get_cdss_state_overview)
+    except Exception:
+        pass
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db_schema()
     await start_background_scheduler()
+    warm_task = None
+    if os.getenv("ENABLE_BACKGROUND_SYNC", "true").lower() not in ("0", "false", "no"):
+        warm_task = asyncio.create_task(_warmup_cdss_background())
     try:
         yield
     finally:
+        if warm_task is not None and not warm_task.done():
+            warm_task.cancel()
         await stop_background_scheduler()
 
 
