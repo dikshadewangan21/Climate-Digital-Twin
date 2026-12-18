@@ -14,90 +14,22 @@ import {
   Globe2
 } from 'lucide-react';
 
-// Vibrant high-contrast digital twin styling for Google Maps
+// Clean light cartographic styling matching Google Maps standard appearance
 const VIBRANT_MAP_STYLES = [
-  { elementType: "geometry", stylers: [{ color: "#0d1527" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0b1120" }, { weight: 3 }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#f1f5f9" }] },
-  {
-    featureType: "administrative.locality",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#38bdf8" }]
-  },
   {
     featureType: "administrative.province",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#06b6d4" }, { weight: 2 }]
+    stylers: [{ color: "#1e293b" }, { weight: 1.5 }]
   },
   {
     featureType: "administrative.country",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#38bdf8" }, { weight: 2.5 }]
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#94a3b8" }]
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#064e3b" }] // Lush emerald forest/parks
-  },
-  {
-    featureType: "poi.park",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#34d399" }]
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#1e293b" }]
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#0f172a" }]
-  },
-  {
-    featureType: "road",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#94a3b8" }]
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#f59e0b" }, { lightness: -10 }] // Glowing amber/gold highway arteries
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#78350f" }]
-  },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry",
-    stylers: [{ color: "#0284c7" }, { lightness: -15 }] // Vibrant sky blue arterial roads
-  },
-  {
-    featureType: "transit",
-    elementType: "geometry",
-    stylers: [{ color: "#1e293b" }]
+    stylers: [{ color: "#0f2942" }, { weight: 2 }]
   },
   {
     featureType: "water",
     elementType: "geometry",
-    stylers: [{ color: "#0284c7" }] // Electric sapphire ocean and water bodies
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#67e8f9" }]
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#034870" }]
+    stylers: [{ color: "#a5d8ff" }]
   }
 ];
 
@@ -191,8 +123,8 @@ function createDistrictLabelIcon(name, emoji) {
       font-family: Inter, sans-serif;
       font-size: 10px;
       font-weight: 700;
-      color: #f8fafc;
-      text-shadow: 0px 1px 3px rgba(0,0,0,0.95), 0px 0px 6px rgba(0,0,0,0.9);
+      color: #0f2942;
+      text-shadow: 0px 1px 2px rgba(255,255,255,0.96), 0px 0px 5px rgba(255,255,255,0.95);
       white-space: nowrap;
       pointer-events: none;
       transform: translate(-50%, -50%);
@@ -591,9 +523,9 @@ export const GoogleClimateMap = ({
 
     return {
       fillColor: fillColor,
-      fillOpacity: isSelected ? 0.75 : 0.42,
-      color: isSelected ? '#ffffff' : fillColor,
-      weight: isSelected ? 3.5 : 1.8,
+      fillOpacity: isSelected ? 0.72 : 0.56,
+      color: isSelected ? '#0f2942' : '#1e293b',
+      weight: isSelected ? 3.0 : 1.4,
       dashArray: '',
     };
   };
@@ -605,7 +537,7 @@ export const GoogleClimateMap = ({
     layer.on({
       mouseover: (e) => {
         const target = e.target;
-        target.setStyle({ fillOpacity: 0.8, weight: 3.5, color: '#ffffff' });
+        target.setStyle({ fillOpacity: 0.76, weight: 3.0, color: '#0f2942' });
       },
       mouseout: (e) => {
         const target = e.target;
@@ -805,7 +737,7 @@ export const GoogleClimateMap = ({
       </div>
 
       {/* Map Display Container */}
-      <div className="relative w-full h-[580px] rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-950">
+      <div className="relative w-full h-[580px] rounded-2xl overflow-hidden border border-[#cbd5e1] shadow-lg bg-[#e8eef5]">
         {mapEngine === 'google' ? (
           <div ref={mapContainerRef} className="w-full h-full" />
         ) : (
@@ -825,8 +757,8 @@ export const GoogleClimateMap = ({
             <ZoomControl position="bottomright" />
 
             <TileLayer
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-              attribution='&copy; <a href="https://www.esri.com/">Esri</a>'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+              attribution='&copy; Esri &mdash; OpenStreetMap contributors'
               maxZoom={16}
             />
 
@@ -834,9 +766,9 @@ export const GoogleClimateMap = ({
               data={CHHATTISGARH_STATE_GEOJSON}
               style={{
                 fillColor: '#0284c7',
-                fillOpacity: 0.04,
-                color: '#38bdf8',
-                weight: 3.5,
+                fillOpacity: 0.03,
+                color: '#0f2942',
+                weight: 2.5,
               }}
             />
 
@@ -874,10 +806,10 @@ export const GoogleClimateMap = ({
                   center={[dist.lat, dist.lon]}
                   radius={isSelected ? 11 : 7}
                   pathOptions={{
-                    color: isSelected ? '#ffffff' : '#0f172a',
+                    color: isSelected ? '#0f2942' : '#1e293b',
                     fillColor: color,
                     fillOpacity: 0.95,
-                    weight: isSelected ? 3.0 : 1.8
+                    weight: isSelected ? 3.0 : 1.6
                   }}
                   eventHandlers={{
                     click: () => {
@@ -907,39 +839,39 @@ export const GoogleClimateMap = ({
         )}
 
         {/* Selected District Floating Badge */}
-        <div className="absolute top-4 left-4 z-10 bg-slate-900/95 backdrop-blur-md p-3.5 rounded-xl border border-cyan-500/40 text-xs shadow-2xl space-y-1.5 max-w-xs transition-all">
+        <div className="absolute top-4 left-4 z-10 bg-white/95 backdrop-blur-md p-3.5 rounded-xl border border-[#cbd5e1] text-xs shadow-xl space-y-1.5 max-w-xs transition-all">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono font-bold text-white text-xs">
+            <div className="flex items-center gap-2 font-mono font-bold text-[#0f2942] text-xs">
               <span className="text-xl" role="img" aria-label={activeDistrictData.condition?.ariaLabel}>{activeDistrictData.condition?.icon || '⛅'}</span>
               <span>{activeDistrictData.name?.toUpperCase()} DISTRICT</span>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/30">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-[#0369a1] border border-sky-200">
               {activeDistrictData.condition?.label || 'Clear Sky'}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-1.5 pt-1 font-mono text-[10px]">
-            <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-1.5 text-center">
-              <div className="text-amber-400 font-bold">{activeDistrictData.distTemp !== null ? `${activeDistrictData.distTemp}°C` : '--'}</div>
-              <div className="text-slate-400 text-[9px]">Temp</div>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-1.5 text-center">
+              <div className="text-amber-700 font-bold">{activeDistrictData.distTemp !== null ? `${activeDistrictData.distTemp}°C` : '--'}</div>
+              <div className="text-[#64748b] text-[9px]">Temp</div>
             </div>
-            <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-1.5 text-center">
-              <div className="text-blue-400 font-bold">{activeDistrictData.distRain !== null ? `${activeDistrictData.distRain} mm` : '--'}</div>
-              <div className="text-slate-400 text-[9px]">Rain</div>
+            <div className="bg-sky-50 border border-sky-200 rounded-lg p-1.5 text-center">
+              <div className="text-sky-700 font-bold">{activeDistrictData.distRain !== null ? `${activeDistrictData.distRain} mm` : '--'}</div>
+              <div className="text-[#64748b] text-[9px]">Rain</div>
             </div>
-            <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-1.5 text-center">
-              <div className="text-purple-400 font-bold">{activeDistrictData.windSpeed !== null ? `${activeDistrictData.windSpeed} km/h` : '11 km/h'}</div>
-              <div className="text-slate-400 text-[9px]">Wind</div>
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-1.5 text-center">
+              <div className="text-purple-700 font-bold">{activeDistrictData.windSpeed !== null ? `${activeDistrictData.windSpeed} km/h` : '11 km/h'}</div>
+              <div className="text-[#64748b] text-[9px]">Wind</div>
             </div>
           </div>
         </div>
 
-        {/* Map Legend (Positioned top-right to preserve Google's required logo and legal copyright notices at the bottom) */}
-        <div className="absolute top-4 right-4 z-10 bg-slate-900/95 backdrop-blur-md p-3 rounded-xl border border-slate-800 text-xs shadow-2xl space-y-2 max-w-xs">
+        {/* Map Legend (Positioned top-right) */}
+        <div className="absolute top-4 right-4 z-10 bg-white/95 backdrop-blur-md p-3 rounded-xl border border-[#cbd5e1] text-xs shadow-xl space-y-2 max-w-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+            <span className="font-mono text-[10px] font-bold text-[#0f2942] uppercase tracking-wider">
               {selectedVariable === 'temperature' ? 'Temperature' : (selectedVariable === 'rainfall' ? 'Rainfall' : (selectedVariable === 'wind' ? 'Wind Speed' : 'Cloud Cover'))}
             </span>
-            <span className="text-[9px] font-bold text-cyan-400 font-mono">Live</span>
+            <span className="text-[9px] font-bold text-[#047857] font-mono">Active Layer</span>
           </div>
 
           {selectedVariable === 'temperature' && (
@@ -952,7 +884,7 @@ export const GoogleClimateMap = ({
                 <div className="flex-1 bg-[#f97316]" title="32-34°C High" />
                 <div className="flex-1 bg-[#ef4444]" title=">34°C Extreme" />
               </div>
-              <div className="flex justify-between text-[9px] font-mono text-slate-400">
+              <div className="flex justify-between text-[9px] font-mono text-[#475569]">
                 <span>&lt;25°C</span>
                 <span>28°</span>
                 <span>31°</span>
@@ -971,7 +903,7 @@ export const GoogleClimateMap = ({
                 <div className="flex-1 bg-[#2563eb]" title="4.5-7mm Heavy" />
                 <div className="flex-1 bg-[#8b5cf6]" title=">7mm Torrential" />
               </div>
-              <div className="flex justify-between text-[9px] font-mono text-slate-400">
+              <div className="flex justify-between text-[9px] font-mono text-[#475569]">
                 <span>Dry</span>
                 <span>2.5 mm</span>
                 <span>5 mm</span>
@@ -989,7 +921,7 @@ export const GoogleClimateMap = ({
                 <div className="flex-1 bg-[#a855f7]" title="16-20 km/h Strong" />
                 <div className="flex-1 bg-[#ec4899]" title=">20 km/h Gale" />
               </div>
-              <div className="flex justify-between text-[9px] font-mono text-slate-400">
+              <div className="flex justify-between text-[9px] font-mono text-[#475569]">
                 <span>&lt;8 km/h</span>
                 <span>12</span>
                 <span>16</span>
@@ -1006,7 +938,7 @@ export const GoogleClimateMap = ({
                 <div className="flex-1 bg-[#38bdf8]" title="Broken" />
                 <div className="flex-1 bg-[#6366f1]" title="Overcast" />
               </div>
-              <div className="flex justify-between text-[9px] font-mono text-slate-400">
+              <div className="flex justify-between text-[9px] font-mono text-[#475569]">
                 <span>Clear</span>
                 <span>30%</span>
                 <span>60%</span>

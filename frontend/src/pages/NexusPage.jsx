@@ -204,11 +204,11 @@ export const NexusPage = () => {
                   <span className="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300">DRI Cluster</span>
                 </div>
               </div>
-              <div className="h-[380px] rounded-2xl overflow-hidden border border-slate-800">
-                <MapContainer center={[21.55, 82.55]} zoom={7} style={{ height: '100%', width: '100%', background: '#0f172a' }}>
+              <div className="h-[380px] rounded-2xl overflow-hidden border border-[#cbd5e1]">
+                <MapContainer center={[21.55, 82.55]} zoom={7} style={{ height: '100%', width: '100%', background: '#e8eef5' }}>
                   <TileLayer
-                    attribution='&copy; OpenStreetMap &amp; CARTO'
-                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                    attribution='&copy; Esri &mdash; OpenStreetMap contributors'
+                    url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
                   />
                   {(industrial.facilities || []).map((f) => {
                     const color = CATEGORY_COLORS[f.category] || '#38bdf8';

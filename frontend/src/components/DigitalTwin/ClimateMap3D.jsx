@@ -53,6 +53,7 @@ export const ClimateMap3D = ({
   const mapReadyRef = useRef(false);
   const [hoverInfo, setHoverInfo] = useState(null);
   const [webglError, setWebglError] = useState(null);
+  const [basemapMode, setBasemapMode] = useState('standard');
 
   const onSelectRef = useRef(onSelectDistrict);
   onSelectRef.current = onSelectDistrict;
@@ -145,7 +146,7 @@ export const ClimateMap3D = ({
         const elev = Number(f.properties?.elevation_m ?? 250);
         const h = showTerrain ? Math.max(500, elev * 21 * heightExaggeration) : 0;
         const t = Math.max(0, Math.min(1, (elev - 150) / 700));
-        const terrainColor = interpolateColor(['#0f172a', '#1e293b', '#334155', '#475569', '#64748b'], t);
+        const terrainColor = interpolateColor(['#f1f5f9', '#e2e8f0', '#cbd5e1', '#94a3b8', '#64748b'], t);
         return {
           ...f,
           id: i + 1,
@@ -196,29 +197,44 @@ export const ClimateMap3D = ({
         container: containerRef.current,
         style: {
           version: 8,
-          name: 'ClimateTwin 3D Dark Terrain',
+          name: 'ClimateTwin 3D Light Cartographic',
           sources: {
-            cartoDark: {
+            esriStreet: {
               type: 'raster',
               tiles: [
-                'https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png',
-                'https://b.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png',
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
               ],
               tileSize: 256,
-              attribution: '&copy; OpenStreetMap &copy; CARTO',
+              attribution: '&copy; Esri &mdash; OpenStreetMap contributors',
+            },
+            esriSat: {
+              type: 'raster',
+              tiles: [
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+              ],
+              tileSize: 256,
+              attribution: '&copy; Esri &mdash; Earthstar Geographics',
             },
           },
           layers: [
             {
               id: 'bg',
               type: 'background',
-              paint: { 'background-color': '#020617' },
+              paint: { 'background-color': '#e8eef5' },
             },
             {
-              id: 'carto-dark-base',
+              id: 'esri-street-base',
               type: 'raster',
-              source: 'cartoDark',
-              paint: { 'raster-opacity': 0.55 },
+              source: 'esriStreet',
+              layout: { visibility: 'visible' },
+              paint: { 'raster-opacity': 0.94 },
+            },
+            {
+              id: 'esri-sat-base',
+              type: 'raster',
+              source: 'esriSat',
+              layout: { visibility: 'none' },
+              paint: { 'raster-opacity': 0.92 },
             },
           ],
         },
@@ -265,7 +281,7 @@ export const ClimateMap3D = ({
             'fill-extrusion-color': ['get', 'terrain_color'],
             'fill-extrusion-height': ['get', 'terrain_height'],
             'fill-extrusion-base': 0,
-            'fill-extrusion-opacity': 0.45,
+            'fill-extrusion-opacity': 0.28,
           },
         });
 
@@ -278,12 +294,12 @@ export const ClimateMap3D = ({
             'fill-extrusion-color': ['get', 'fill_color'],
             'fill-extrusion-base': ['get', 'extrusion_base'],
             'fill-extrusion-height': ['get', 'extrusion_height'],
-            'fill-extrusion-opacity': 0.88,
+            'fill-extrusion-opacity': 0.62,
             'fill-extrusion-vertical-gradient': true,
           },
         });
 
-        // 3. District boundary border lines
+        // 3. District boundary border lines (crisp dark navy on bright Google Maps-style basemap)
         map.addLayer({
           id: 'districts-outline',
           type: 'line',
@@ -291,15 +307,15 @@ export const ClimateMap3D = ({
           paint: {
             'line-color': [
               'case',
-              ['==', ['get', 'is_selected'], 1], '#22d3ee',
-              ['==', ['get', 'is_compare'], 1], '#f59e0b',
-              'rgba(226, 232, 240, 0.35)',
+              ['==', ['get', 'is_selected'], 1], '#0f2942',
+              ['==', ['get', 'is_compare'], 1], '#b45309',
+              '#1e293b',
             ],
             'line-width': [
               'case',
               ['==', ['get', 'is_selected'], 1], 3.0,
               ['==', ['get', 'is_compare'], 1], 2.6,
-              1.0,
+              1.35,
             ],
           },
         });
@@ -331,9 +347,9 @@ export const ClimateMap3D = ({
             'text-allow-overlap': false,
           },
           paint: {
-            'text-color': '#f8fafc',
-            'text-halo-color': '#020617',
-            'text-halo-width': 1.5,
+            'text-color': '#0f2942',
+            'text-halo-color': '#ffffff',
+            'text-halo-width': 1.8,
           },
         });
 
@@ -425,68 +441,106 @@ export const ClimateMap3D = ({
     }
   }, [cameraPreset]);
 
+  // Toggle between Standard Map (Esri World Street) and Satellite (Esri World Imagery)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReadyRef.current) return;
+    if (map.getLayer('esri-street-base')) {
+      map.setLayoutProperty('esri-street-base', 'visibility', basemapMode === 'standard' ? 'visible' : 'none');
+    }
+    if (map.getLayer('esri-sat-base')) {
+      map.setLayoutProperty('esri-sat-base', 'visibility', basemapMode === 'satellite' ? 'visible' : 'none');
+    }
+  }, [basemapMode]);
+
   if (webglError) {
     return (
-      <div className="h-[580px] w-full rounded-2xl bg-slate-950 border border-rose-500/30 flex items-center justify-center p-6 text-center text-sm text-rose-300">
+      <div className="h-[580px] w-full rounded-2xl bg-[#f8fafc] border border-rose-300 flex items-center justify-center p-6 text-center text-sm text-rose-700">
         3D WebGL viewport could not initialize ({webglError}).
       </div>
     );
   }
 
   return (
-    <div className="gigw-dark relative h-[580px] w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
+    <div className="relative h-[580px] w-full rounded-2xl overflow-hidden border border-[#cbd5e1] bg-[#e8eef5]">
       <div ref={containerRef} className="w-full h-full" />
+
+      {/* Basemap Mode Toggle (Standard Street vs Satellite) */}
+      <div className="absolute top-3 right-3 z-20 inline-flex items-center bg-white/95 backdrop-blur-md p-1 rounded-xl border border-[#cbd5e1] shadow-md text-[11px] font-semibold">
+        <button
+          type="button"
+          onClick={() => setBasemapMode('standard')}
+          className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+            basemapMode === 'standard'
+              ? 'bg-[#0f2942] text-white shadow-sm'
+              : 'text-[#334155] hover:bg-slate-100'
+          }`}
+        >
+          Standard Map
+        </button>
+        <button
+          type="button"
+          onClick={() => setBasemapMode('satellite')}
+          className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+            basemapMode === 'satellite'
+              ? 'bg-[#0f2942] text-white shadow-sm'
+              : 'text-[#334155] hover:bg-slate-100'
+          }`}
+        >
+          Satellite
+        </button>
+      </div>
 
       {/* Interactive Floating Hover Tooltip */}
       {hoverInfo?.props && (
         <div
-          className="pointer-events-none absolute z-20 px-3.5 py-2.5 rounded-xl bg-slate-950/95 border border-cyan-500/40 shadow-2xl text-xs space-y-1 max-w-[240px]"
+          className="pointer-events-none absolute z-20 px-3.5 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-[#cbd5e1] shadow-xl text-xs space-y-1 max-w-[240px]"
           style={{
             left: Math.min(hoverInfo.x + 14, 520),
             top: Math.max(12, hoverInfo.y - 12),
           }}
         >
-          <div className="font-bold text-white flex items-center justify-between gap-2">
+          <div className="font-bold text-[#0f2942] flex items-center justify-between gap-2">
             <span>{hoverInfo.props.name}</span>
-            <span className="text-[10px] font-mono text-cyan-300">{hoverInfo.props.elevation_m}m ASL</span>
+            <span className="text-[10px] font-mono text-[#0369a1] font-semibold">{hoverInfo.props.elevation_m}m ASL</span>
           </div>
-          <div className="text-slate-300 flex items-center justify-between">
+          <div className="text-[#475569] flex items-center justify-between">
             <span>{activeLayerMeta?.label}:</span>
-            <span className="font-mono font-bold text-cyan-300">
+            <span className="font-mono font-bold text-[#0f2942]">
               {hoverInfo.props.metric_label === 'Unavailable'
                 ? 'Unavailable'
                 : `${hoverInfo.props.metric_label} ${hoverInfo.props.metric_unit}`}
             </span>
           </div>
-          <div className="text-[10px] text-slate-400 flex items-center justify-between gap-2">
+          <div className="text-[10px] text-[#64748b] flex items-center justify-between gap-2">
             <span>{hoverInfo.props.zone_name}</span>
             <span className="uppercase font-mono">{String(hoverInfo.props.data_type || '').replace(/_/g, ' ')}</span>
           </div>
           {hoverInfo.props.observed_at && (
-            <div className="text-[10px] text-slate-500">Observed/Valid: {hoverInfo.props.observed_at}</div>
+            <div className="text-[10px] text-[#64748b]">Observed/Valid: {hoverInfo.props.observed_at}</div>
           )}
         </div>
       )}
 
       {hoverInfo?.facility && (
         <div
-          className="pointer-events-none absolute z-20 px-3.5 py-2.5 rounded-xl bg-slate-950/95 border border-orange-500/50 shadow-2xl text-xs space-y-1 max-w-[260px]"
+          className="pointer-events-none absolute z-20 px-3.5 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-amber-400 shadow-xl text-xs space-y-1 max-w-[260px]"
           style={{
             left: Math.min(hoverInfo.x + 14, 520),
             top: Math.max(12, hoverInfo.y - 12),
           }}
         >
-          <div className="font-bold text-orange-300">{hoverInfo.facility.name}</div>
-          <div className="text-slate-300">{hoverInfo.facility.category_label} • {hoverInfo.facility.district_name}</div>
-          <div className="text-[11px] font-mono text-slate-400">
+          <div className="font-bold text-[#b45309]">{hoverInfo.facility.name}</div>
+          <div className="text-[#334155]">{hoverInfo.facility.category_label} • {hoverInfo.facility.district_name}</div>
+          <div className="text-[11px] font-mono text-[#475569]">
             Capacity: {hoverInfo.facility.installed_capacity} {hoverInfo.facility.capacity_unit} • Elev: {hoverInfo.facility.elevation_m}m
           </div>
-          <div className="text-[10px] text-slate-500">Source: {hoverInfo.facility.provenance_source}</div>
+          <div className="text-[10px] text-[#64748b]">Source: {hoverInfo.facility.provenance_source}</div>
         </div>
       )}
 
       {/* Map Navigation Hint */}
-      <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-[10px] text-slate-400 font-mono">
+      <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur-sm border border-[#cbd5e1] text-[10px] text-[#334155] font-mono shadow-sm">
         Right-drag or Ctrl+drag to tilt/rotate 3D • Click any district to inspect
       </div>
     </div>

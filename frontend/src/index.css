@@ -210,7 +210,7 @@
 
 /* Leaflet Map Overrides */
 .leaflet-container {
-  background-color: #0a0f1d !important;
+  background-color: #e8eef5 !important;
   font-family: var(--font-sans);
   border-radius: 0.75rem;
 }
