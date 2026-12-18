@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
+import { LongTermTrendsSection } from '../components/History/LongTermTrendsSection';
 import { getClimateHistory, getClimateSummary } from '../services/api';
 import { 
   Thermometer, 
@@ -220,6 +221,8 @@ export const ClimateHistoryPage = ({
 
         </div>
       )}
+
+      <LongTermTrendsSection district={currentDistrict} />
 
     </div>
   );

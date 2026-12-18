@@ -632,6 +632,24 @@ export const getLogisticsCorridors = async () => {
   }
 };
 
+export const getClimateTrendsSummary = async () => {
+  try {
+    const response = await apiClient.get('/api/analytics/trends/summary', { timeout: 25000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Climate trends summary unavailable' };
+  }
+};
+
+export const getDistrictClimateTrends = async (districtId) => {
+  try {
+    const response = await apiClient.get(`/api/analytics/trends/${districtId}`, { timeout: 25000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'District climate trends unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -672,6 +690,8 @@ export default {
   simulateMitigation,
   getDynamicVulnerability,
   getLogisticsCorridors,
+  getClimateTrendsSummary,
+  getDistrictClimateTrends,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,

@@ -17,6 +17,7 @@ from api.provenance import router as provenance_router
 from api.mitigation import router as mitigation_router
 from api.vulnerability import router as vulnerability_router
 from api.logistics import router as logistics_router
+from api.trends import router as trends_router
 from db.session import init_db_schema
 from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
 
@@ -80,6 +81,7 @@ app.include_router(provenance_router)
 app.include_router(mitigation_router)
 app.include_router(vulnerability_router)
 app.include_router(logistics_router)
+app.include_router(trends_router)
 
 
 @app.get("/")
