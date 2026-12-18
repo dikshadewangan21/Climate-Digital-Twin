@@ -553,6 +553,112 @@ def fig14_compound_nexus_and_adaptation(nexus: dict[str, Any]) -> Path:
     return out
 
 
+def fig15_historical_climate_and_soil_trends() -> Path | None:
+    fused_csv = BASE_DIR / "datasets" / "fused_chhattisgarh_research.csv"
+    if not fused_csv.exists():
+        return None
+    df = pd.read_csv(fused_csv, usecols=["date", "district_id", "temperature_2m_max", "precipitation_sum", "soil_moisture_0_to_7cm_mean"])
+    df["year"] = pd.to_datetime(df["date"]).dt.year
+    ann = df[(df["year"] >= 2017) & (df["year"] <= 2025)].groupby("year").agg(
+        tmax_mean=("temperature_2m_max", "mean"),
+        rain_annual=("precipitation_sum", lambda s: float(s.sum()) / 33.0),
+        sm_mean=("soil_moisture_0_to_7cm_mean", "mean"),
+    ).reset_index()
+
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
+    axes[0].plot(ann["year"], ann["tmax_mean"], marker="o", color="#dc2626", lw=2)
+    axes[0].set_title("Annual Mean Tmax Trend (2017–2025)")
+    axes[0].set_ylabel("Temperature (°C)")
+    axes[0].grid(alpha=0.3)
+
+    axes[1].bar(ann["year"], ann["rain_annual"], color="#0284c7", alpha=0.85)
+    axes[1].set_title("Mean Annual District Rainfall")
+    axes[1].set_ylabel("Precipitation (mm/yr)")
+    axes[1].grid(axis="y", alpha=0.3)
+
+    axes[2].plot(ann["year"], ann["sm_mean"], marker="s", color="#10b981", lw=2)
+    axes[2].set_title("ERA5-Land Topsoil Moisture (0–7 cm)")
+    axes[2].set_ylabel("Volumetric Moisture (m³/m³)")
+    axes[2].grid(alpha=0.3)
+
+    fig.suptitle("Chhattisgarh Historical Multi-Year Climate & Soil Moisture Trends (33-District Mean)", fontweight="bold")
+    fig.tight_layout()
+    out = FIG_DIR / "fig15_historical_climate_and_soil_trends.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig16_modis_2025_ndvi_trajectory() -> Path | None:
+    modis_csv = BASE_DIR / "datasets" / "modis_ndvi_chhattisgarh.csv"
+    if not modis_csv.exists():
+        return None
+    mdf = pd.read_csv(modis_csv)
+    env = mdf.groupby("date")["modis_ndvi"].agg(["mean", "min", "max"]).sort_index().reset_index()
+
+    fig, ax = plt.subplots(figsize=(11.5, 4.6))
+    x = np.arange(len(env))
+    ax.fill_between(x, env["min"], env["max"], color="#10b981", alpha=0.18, label="33-District Min–Max Envelope")
+    ax.plot(x, env["mean"], color="#059669", lw=2.3, marker="o", ms=4, label="Statewide 33-District Mean")
+    for did, color, lbl in [("bastar", "#2563eb", "Bastar (Plateau Forest)"), ("korba", "#f97316", "Korba (Industrial Belt)"), ("raipur", "#dc2626", "Raipur (Central Plain)")]:
+        sub = mdf[mdf["district_id"] == did].sort_values("date")
+        if len(sub) == len(env):
+            ax.plot(x, sub["modis_ndvi"].values, lw=1.5, ls="--", color=color, label=lbl)
+
+    tick_idx = x[::3]
+    ax.set_xticks(tick_idx)
+    ax.set_xticklabels([str(env["date"].iloc[i])[5:] for i in tick_idx], rotation=20)
+    ax.set_ylabel("MODIS MOD13Q1 NDVI (0–1)")
+    ax.set_xlabel("2025 16-Day Composite Date")
+    ax.set_title("2025 Satellite Vegetation Trajectory (NASA MODIS MOD13Q1 v061 — 759 Composites)")
+    ax.legend(loc="upper left", fontsize=8.5)
+    ax.grid(alpha=0.3)
+
+    fig.tight_layout()
+    out = FIG_DIR / "fig16_modis_2025_ndvi_trajectory.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def fig17_verification_horizon_baselines() -> Path | None:
+    exp2_csv = RESULTS_DIR / "exp2_horizon_comparison.csv"
+    if not exp2_csv.exists():
+        return None
+    df = pd.read_csv(exp2_csv)
+    models = ["Persistence", "SeasonalClimatology", "XGBoost", "GRU", "ST-GNN+LSTM"]
+    colors = ["#64748b", "#94a3b8", "#f59e0b", "#3b82f6", "#10b981"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+    for m, col in zip(models, colors):
+        sub = df[df["model"] == m].sort_values("horizon_days")
+        if sub.empty:
+            continue
+        axes[0].plot(sub["horizon_days"], sub["tmax_mae"], marker="o", lw=2 if m == "ST-GNN+LSTM" else 1.5, color=col, label=m)
+        axes[1].plot(sub["horizon_days"], sub["rain_mae"], marker="s", lw=2 if m == "ST-GNN+LSTM" else 1.5, color=col, label=m)
+
+    axes[0].set_title("Tmax MAE Across Lead Times (1d, 3d, 5d, 7d)")
+    axes[0].set_xlabel("Forecast Horizon (Days)")
+    axes[0].set_ylabel("Tmax MAE (°C)")
+    axes[0].set_xticks([1, 3, 5, 7])
+    axes[0].grid(alpha=0.3)
+    axes[0].legend(fontsize=8)
+
+    axes[1].set_title("Precipitation MAE Across Lead Times (1d, 3d, 5d, 7d)")
+    axes[1].set_xlabel("Forecast Horizon (Days)")
+    axes[1].set_ylabel("Rainfall MAE (mm)")
+    axes[1].set_xticks([1, 3, 5, 7])
+    axes[1].grid(alpha=0.3)
+    axes[1].legend(fontsize=8)
+
+    fig.suptitle("Multi-Horizon Out-of-Sample Forecast Verification vs Persistence & Climatology", fontweight="bold")
+    fig.tight_layout()
+    out = FIG_DIR / "fig17_verification_horizon_baselines.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def generate_all_figures() -> list[str]:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     master = json.loads((RESULTS_DIR / "master_research_results.json").read_text(encoding="utf-8"))
@@ -579,6 +685,13 @@ def generate_all_figures() -> list[str]:
         ):
             if maybe_p is not None:
                 generated.append(maybe_p)
+    for extra_p in (
+        fig15_historical_climate_and_soil_trends(),
+        fig16_modis_2025_ndvi_trajectory(),
+        fig17_verification_horizon_baselines(),
+    ):
+        if extra_p is not None:
+            generated.append(extra_p)
     return [str(p) for p in generated]
 
 
