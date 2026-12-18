@@ -19,6 +19,7 @@ from api.vulnerability import router as vulnerability_router
 from api.logistics import router as logistics_router
 from api.trends import router as trends_router
 from api.replay import router as replay_router
+from api.cdss import router as cdss_router
 from db.session import init_db_schema
 from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
 
@@ -84,6 +85,7 @@ app.include_router(vulnerability_router)
 app.include_router(logistics_router)
 app.include_router(trends_router)
 app.include_router(replay_router)
+app.include_router(cdss_router)
 
 
 @app.get("/")
@@ -96,6 +98,7 @@ def home():
         "data_policy": "Live weather from Open-Meteo; historical reanalysis from ERA5/ERA5-Land & NASA POWER; independent validation from IMD 2025 & MODIS MOD13Q1.",
         "frontend_endpoints": [
             "/api/districts", "/api/forecast", "/api/forecast/research",
+            "/api/cdss/state-overview", "/api/cdss/district/{district_id}",
             "/api/alerts", "/api/scenario", "/api/simulation/advanced",
             "/api/compare", "/api/report", "/api/model-metrics", "/api/pilot-info",
             "/api/digital-twin/state", "/api/digital-twin/assimilate",

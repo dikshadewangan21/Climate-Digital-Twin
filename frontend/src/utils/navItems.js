@@ -15,6 +15,7 @@ import {
   Factory,
   Globe2,
   Truck,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export const NAV_GROUPS = [
@@ -23,6 +24,7 @@ export const NAV_GROUPS = [
     title: 'Overview & Maps',
     items: [
       { id: 'home', label: 'Home', icon: Home, description: 'Overview & Quick Access' },
+      { id: 'decision-support', label: 'Action Brief (CDSS)', icon: ClipboardCheck, description: '7-Question Risk & Action Playbook', highlight: true },
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Live District Weather' },
       { id: 'scenario-simulation', label: 'What-If Simulator', icon: Sliders, description: 'Test Rain, Heat & Industry Impact', highlight: true },
       { id: 'climate-map-3d', label: '3D Climate Twin', icon: Globe2, description: 'Interactive 33-District 3D Map' },

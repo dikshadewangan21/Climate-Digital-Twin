@@ -699,7 +699,27 @@ export const downloadResearchExportBundle = async (format = 'markdown') => {
   }
 };
 
+export const getCdssStateOverview = async () => {
+  try {
+    const response = await apiClient.get('/api/cdss/state-overview');
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Decision support overview unavailable' };
+  }
+};
+
+export const getCdssDistrictBrief = async (districtId = 'raipur') => {
+  try {
+    const response = await apiClient.get(`/api/cdss/district/${districtId.toLowerCase()}`);
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'District decision brief unavailable' };
+  }
+};
+
 export default {
+  getCdssStateOverview,
+  getCdssDistrictBrief,
   getHealth,
   getPredict,
   get7DaysPredict,

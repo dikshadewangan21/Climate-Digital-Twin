@@ -23,6 +23,7 @@ import ResearchAnalyticsPage from './pages/ResearchAnalyticsPage';
 import NexusPage from './pages/NexusPage';
 import ClimateMap3DPage from './pages/ClimateMap3DPage';
 import MobilityLogisticsPage from './pages/MobilityLogisticsPage';
+import DecisionSupportPage from './pages/DecisionSupportPage';
 
 // Data & Central API Services
 import { CHHATTISGARH_DISTRICTS } from './data/chhattisgarhGrid';
@@ -182,6 +183,13 @@ export function App() {
 
             {activeTab === 'climate-risk' && (
               <ClimateRiskPage />
+            )}
+
+            {activeTab === 'decision-support' && (
+              <DecisionSupportPage
+                activeDistrict={activeDistrict}
+                setActiveDistrict={setActiveDistrict}
+              />
             )}
 
             {activeTab === 'nexus' && (
