@@ -186,12 +186,14 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
     df_risk["doy"] = df_risk["date_dt"].dt.dayofyear
     df_risk["crop_stage"] = df_risk["doy"].map(map_doy_to_paddy_stage)
 
-    # Load verified 2025 MODIS MOD13Q1 NDVI composites per district
+    # Load verified 2025 MODIS MOD13Q1 NDVI composites per district + statewide 16-day seasonal curve
     modis_by_dist: dict[str, dict[str, Any]] = {}
+    modis_seasonal_curve: list[dict[str, Any]] = []
     if MODIS_CSV.exists():
         mdf = pd.read_csv(MODIS_CSV)
         for did, grp in mdf.groupby("district_id"):
-            ndvi_vals = grp["modis_ndvi"].dropna().values.astype(float)
+            grp_sorted = grp.sort_values("date")
+            ndvi_vals = grp_sorted["modis_ndvi"].dropna().values.astype(float)
             if len(ndvi_vals) == 0:
                 continue
             nd_min = float(np.min(ndvi_vals))
@@ -205,9 +207,40 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
                 "vci_mean_2025_pct": round(float(np.mean(vci_vals)), 1),
                 "ndvi_anomaly_min": round(float(nd_min - nd_mean), 4),
                 "composites_count": int(len(ndvi_vals)),
+                "composite_dates": [str(x)[:10] for x in grp_sorted["date"].tolist()],
+                "composite_ndvi": [round(float(x), 4) for x in grp_sorted["modis_ndvi"].fillna(nd_mean).tolist()],
+            }
+        state_curve = mdf.groupby("date")["modis_ndvi"].agg(["mean", "min", "max"]).sort_index()
+        for dt_str, r in state_curve.iterrows():
+            modis_seasonal_curve.append({
+                "date": str(dt_str)[:10],
+                "mean_ndvi": round(float(r["mean"]), 4),
+                "min_ndvi": round(float(r["min"]), 4),
+                "max_ndvi": round(float(r["max"]), 4),
+            })
+
+    # Annual full-year district climate trend (2017-2025 complete years)
+    df_risk["year"] = df_risk["date_dt"].dt.year
+    full_yrs = df_risk[(df_risk["year"] >= 2017) & (df_risk["year"] <= 2025)]
+    trends_by_dist: dict[str, dict[str, Any]] = {}
+    for did, dgrp in full_yrs.groupby("district_id"):
+        ann = dgrp.groupby("year").agg(
+            tmax_mean=("temperature_2m_max", "mean"),
+            rain_total=("precipitation_sum", "sum"),
+            drought_days=("met_drought", "sum"),
+        ).sort_index()
+        if len(ann) >= 3:
+            yrs = ann.index.values.astype(float)
+            tmax_slope = float(np.polyfit(yrs, ann["tmax_mean"].values, 1)[0])
+            rain_slope = float(np.polyfit(yrs, ann["rain_total"].values, 1)[0])
+            trends_by_dist[str(did)] = {
+                "years_span": f"{int(yrs.min())}-{int(yrs.max())}",
+                "tmax_trend_c_per_decade": round(tmax_slope * 10.0, 2),
+                "annual_rain_trend_mm_per_yr": round(rain_slope, 1),
+                "mean_annual_drought_days": round(float(ann["drought_days"].mean()), 1),
             }
 
-    # Evaluate on locked 2024–2026 period
+    # Evaluate on locked 2024-2026 period
     recent = df_risk[df_risk["date_dt"] >= pd.Timestamp("2024-07-08")].copy()
     recent["stage_stress_score"] = [
         _compute_stage_stress_score(st, sp, sm, tm, tma, vz)
@@ -221,7 +254,7 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
         )
     ]
 
-    # Kharif peak window focus (June 15 – Dec 15) per district + stage-by-stage breakdown
+    # Kharif peak window focus (June 15 - Dec 15) per district + stage-by-stage breakdown
     kharif = recent[recent["crop_stage"] != "rabi_summer_fallow"].copy()
 
     district_rows: list[dict[str, Any]] = []
@@ -266,6 +299,7 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
             "peak_vulnerable_stage_label": PADDY_CROP_CALENDAR[peak_stage]["label"],
             "stage_scores": stage_scores,
             "modis_2025": modis_by_dist.get(did),
+            "climate_trend": trends_by_dist.get(did),
             "published_paddy_reference": benchmark if benchmark else {
                 "status": "incomplete_desagri_portal_required",
                 "reference_area_lakh_ha": None,
@@ -311,6 +345,7 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
         },
         "crop_calendar": PADDY_CROP_CALENDAR,
         "state_stage_summary": state_stage_summary,
+        "modis_seasonal_curve": modis_seasonal_curve,
         "districts": sorted(district_rows, key=lambda x: x["kharif_stress_index"], reverse=True),
         "stage_matrix": stage_summary_matrix,
     }

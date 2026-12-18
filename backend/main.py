@@ -12,6 +12,7 @@ from api.compat import router as compat_router, predict_router  # frontend compa
 from api.research import router as research_router
 from api.forecast import router as forecast_v2_router
 from api.nexus import router as nexus_router
+from api.twin3d import router as twin3d_router
 from db.session import init_db_schema
 from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
 
@@ -70,6 +71,7 @@ app.include_router(predict_router)  # /predict and /predict/7days at root
 app.include_router(forecast_v2_router)
 app.include_router(research_router)
 app.include_router(nexus_router)
+app.include_router(twin3d_router)
 
 
 @app.get("/")
@@ -85,6 +87,8 @@ def home():
             "/api/alerts", "/api/scenario", "/api/simulation/advanced",
             "/api/compare", "/api/report", "/api/model-metrics", "/api/pilot-info",
             "/api/digital-twin/state", "/api/digital-twin/assimilate",
+            "/api/twin3d/geojson", "/api/twin3d/state", "/api/twin3d/district/{district_id}",
+            "/api/verification/summary", "/api/admin/db-health",
             "/api/risk/extreme-events", "/api/research/benchmarks",
             "/api/research/uncertainty", "/api/research/explainability",
             "/api/nexus/overview", "/api/nexus/industrial", "/api/nexus/agricultural",
