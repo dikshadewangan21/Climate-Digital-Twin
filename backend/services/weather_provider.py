@@ -53,6 +53,47 @@ def compute_age_minutes(observed_at: str | None, now_utc: datetime | None = None
     return round(max(0.0, (ref - dt).total_seconds() / 60.0), 1)
 
 
+def _infer_spatial_resolution(source: str, data_type: str) -> str:
+    s = f"{source} {data_type}".lower()
+    if "st-gnn" in s or "lstm" in s or "cqr" in s:
+        return "33-district regional graph (~35 km district centroids)"
+    if "era5-land" in s or "soil" in s:
+        return "~9 km (0.1° ERA5-Land / IFS topsoil grid)"
+    if "era5" in s or "historical_reanalysis" in s or "archive" in s:
+        return "~28 km (0.25° ERA5 / Open-Meteo Archive)"
+    if "modis" in s or "ndvi" in s or "vci" in s:
+        return "250m–1 km MODIS / 33-district zonal mean"
+    if "copernicus" in s or "dem" in s:
+        return "90m Copernicus GLO-90 DEM"
+    if "open-meteo" in s or "live" in s or "forecast" in s:
+        return "~9–11 km (0.1° Open-Meteo / ECMWF IFS)"
+    if "cgwb" in s or "cwc" in s or "cgwrd" in s:
+        return "Basin & district hydrological benchmark"
+    return "District centroid / regional grid"
+
+
+def _compute_reliability_grade(
+    *,
+    data_type: str,
+    is_live: bool,
+    is_stale: bool,
+    fallback_used: bool,
+    missing_pct: float,
+    status: str,
+) -> str:
+    dt = data_type.lower()
+    st = status.lower()
+    if dt in ("unavailable", "simulated") or st == "unavailable" or missing_pct >= 50.0:
+        return "D"
+    if is_live and not is_stale and not fallback_used and missing_pct <= 2.0:
+        return "A"
+    if (dt in ("forecast", "historical_observation", "historical_reanalysis", "periodic_reanalysis", "cached") or not fallback_used) and missing_pct <= 10.0 and not is_stale:
+        return "B"
+    if fallback_used or is_stale or missing_pct <= 25.0:
+        return "C"
+    return "D"
+
+
 def build_freshness_metadata(
     *,
     source: str,
@@ -64,6 +105,9 @@ def build_freshness_metadata(
     fallback_used: bool = False,
     status: str | None = None,
     is_stale: bool | None = None,
+    spatial_resolution: str | None = None,
+    missing_pct: float | None = None,
+    reliability_grade: str | None = None,
     extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     age_min = compute_age_minutes(observed_at)
@@ -78,17 +122,33 @@ def build_freshness_metadata(
         "live" if is_live else
         data_type
     )
+    effective_live = bool(is_live and not fallback_used and not computed_stale)
+    resolved_missing_pct = round(max(0.0, min(100.0, float(missing_pct if missing_pct is not None else (0.0 if resolved_status != "unavailable" else 100.0)))), 2)
+    resolved_res = spatial_resolution or _infer_spatial_resolution(source, data_type)
+    resolved_last_updated = retrieved_at_utc or observed_at or datetime.now(timezone.utc).isoformat()
+    resolved_grade = reliability_grade or _compute_reliability_grade(
+        data_type=data_type,
+        is_live=effective_live,
+        is_stale=bool(computed_stale),
+        fallback_used=bool(fallback_used),
+        missing_pct=resolved_missing_pct,
+        status=resolved_status,
+    )
     meta = {
         "source": source,
         "data_type": data_type,
         "observed_at": observed_at,
         "retrieved_at_utc": retrieved_at_utc,
         "valid_time": valid_time,
-        "is_live": bool(is_live and not fallback_used and not computed_stale),
+        "is_live": effective_live,
         "is_stale": bool(computed_stale),
         "fallback_used": bool(fallback_used),
         "data_age_minutes": age_min,
         "status": resolved_status,
+        "spatial_resolution": resolved_res,
+        "last_updated": resolved_last_updated,
+        "missing_pct": resolved_missing_pct,
+        "reliability_grade": resolved_grade,
     }
     if extra:
         meta.update(extra)

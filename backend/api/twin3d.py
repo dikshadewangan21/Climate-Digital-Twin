@@ -360,6 +360,13 @@ def get_twin3d_state(
                 "data_type": active_data_type,
                 "observed_at": active_obs_at,
                 "retrieved_at_utc": w.get("retrieved_at_utc"),
+                "last_updated": w.get("last_updated") or w.get("retrieved_at_utc") or active_obs_at,
+                "spatial_resolution": w.get("spatial_resolution", "~9–11 km (0.1° Open-Meteo / ECMWF IFS)"),
+                "missing_pct": round(100.0 * sum(1 for v in (temp_val, rain_val, rh_val, sm_val) if v is None) / 4.0, 2),
+                "reliability_grade": (
+                    "A" if active_is_live and not w.get("is_stale") and not w.get("fallback_used") and sm_val is not None
+                    else ("B" if (not w.get("fallback_used") and (temp_val is not None or mode == "forecast")) else ("C" if temp_val is not None else "D"))
+                ),
                 "is_live": active_is_live,
                 "is_stale": bool(w.get("is_stale")),
                 "fallback_used": bool(w.get("fallback_used")),

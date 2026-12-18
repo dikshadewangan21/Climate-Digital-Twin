@@ -10,6 +10,7 @@ import {
   Compass,
   Clock,
   Activity,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,6 +27,7 @@ import {
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,
+  getProvenanceQualitySummary,
 } from '../services/api';
 import { ClimateMap3D } from '../components/DigitalTwin/ClimateMap3D';
 import { DataFreshnessBadge, FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
@@ -47,6 +49,8 @@ const LAYER_ORDER = [
 export const ClimateMap3DPage = ({ activeDistrict }) => {
   const [geoBundle, setGeoBundle] = useState(null);
   const [twinState, setTwinState] = useState(null);
+  const [qualitySummary, setQualitySummary] = useState(null);
+  const [qualityOverlay, setQualityOverlay] = useState(false);
   const [selectedId, setSelectedId] = useState(activeDistrict?.id || 'raipur');
   const [compareMode, setCompareMode] = useState(false);
   const [compareId, setCompareId] = useState('korba');
@@ -65,13 +69,22 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const qualityByDistrict = useMemo(() => {
+    const out = {};
+    (qualitySummary?.districts || []).forEach((r) => {
+      if (r?.district_id) out[r.district_id] = r;
+    });
+    return out;
+  }, [qualitySummary]);
+
   // Initial load: static 33-district GeoJSON + Copernicus DEM + Live 3D State
   const loadInitial = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [geoRes, stateRes] = await Promise.all([
+    const [geoRes, stateRes, qualRes] = await Promise.all([
       getTwin3DGeoJson(),
       getTwin3DState({ mode: 'live', horizon: 1 }),
+      getProvenanceQualitySummary(),
     ]);
     if (!geoRes.success && !stateRes.success) {
       setError(stateRes.error || 'Unable to load 3D Digital Twin backend data.');
@@ -79,6 +92,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
       return;
     }
     if (geoRes.success) setGeoBundle(geoRes.data);
+    if (qualRes.success) setQualitySummary(qualRes.data);
     if (stateRes.success) {
       setTwinState(stateRes.data);
       const tl = stateRes.data?.timeline || [];
@@ -234,6 +248,17 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
             <Factory className="w-3.5 h-3.5" />
             16 Industrial Sites
           </button>
+          <button
+            onClick={() => setQualityOverlay((v) => !v)}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
+              qualityOverlay
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200 shadow-lg shadow-emerald-500/10'
+                : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            {qualityOverlay ? 'Quality Overlay: ON' : 'Data-Quality Overlay'}
+          </button>
         </div>
       </div>
 
@@ -311,21 +336,31 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
               </div>
 
               {/* Color Scale Legend */}
-              <div className="flex items-center gap-2 text-[11px] text-slate-300">
-                <span className="font-mono text-slate-400">{activeLayerMeta.domain?.[0]}</span>
-                <div
-                  className="w-28 h-2.5 rounded-full border border-slate-700"
-                  style={{
-                    background: `linear-gradient(to right, ${(activeLayerMeta.colors || []).join(', ')})`,
-                  }}
-                />
-                <span className="font-mono text-slate-400">
-                  {activeLayerMeta.domain?.[1]} {activeLayerMeta.unit}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 ml-1">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-slate-600 inline-block" /> Unavailable
-                </span>
-              </div>
+              {qualityOverlay ? (
+                <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-300">
+                  <span className="font-semibold text-emerald-300">Data Reliability Grade:</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> A (High)</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block" /> B (Mod)</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block" /> C (Lower/Sparse)</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block" /> D (Sim/Unavail)</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-[11px] text-slate-300">
+                  <span className="font-mono text-slate-400">{activeLayerMeta.domain?.[0]}</span>
+                  <div
+                    className="w-28 h-2.5 rounded-full border border-slate-700"
+                    style={{
+                      background: `linear-gradient(to right, ${(activeLayerMeta.colors || []).join(', ')})`,
+                    }}
+                  />
+                  <span className="font-mono text-slate-400">
+                    {activeLayerMeta.domain?.[1]} {activeLayerMeta.unit}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 ml-1">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-slate-600 inline-block" /> Unavailable
+                  </span>
+                </div>
+              )}
             </div>
 
             <ClimateMap3D
@@ -339,6 +374,8 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
               compareDistrictId={compareMode ? compareId : null}
               showTerrain={showTerrain}
               showFacilities={showFacilities}
+              qualityOverlay={qualityOverlay}
+              qualityByDistrict={qualityByDistrict}
               heightExaggeration={heightExaggeration}
               cameraPreset={cameraPreset}
               onSelectDistrict={handleMapDistrictClick}

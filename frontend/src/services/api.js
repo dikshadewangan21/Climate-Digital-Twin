@@ -585,6 +585,15 @@ export const triggerDbBackup = async (keepLast = 5) => {
   }
 };
 
+export const getProvenanceQualitySummary = async () => {
+  try {
+    const response = await apiClient.get('/api/provenance/quality-summary', { timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Provenance quality summary unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -620,6 +629,7 @@ export default {
   getVerificationSummary,
   getVerificationHistory,
   getVerificationRainfallRegimes,
+  getProvenanceQualitySummary,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,

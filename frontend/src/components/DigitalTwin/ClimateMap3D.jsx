@@ -42,6 +42,8 @@ export const ClimateMap3D = ({
   compareDistrictId = null,
   showTerrain = true,
   showFacilities = true,
+  qualityOverlay = false,
+  qualityByDistrict = {},
   heightExaggeration = 1.0,
   cameraPreset = null,
   onSelectDistrict,
@@ -71,6 +73,7 @@ export const ClimateMap3D = ({
     const [dMin, dMax] = domain;
     const span = Math.max(1e-6, dMax - dMin);
     const colors = activeLayerMeta?.colors || ['#1e3a8a', '#0284c7', '#10b981', '#f59e0b', '#dc2626'];
+    const gradeColors = { A: '#10b981', B: '#0ea5e9', C: '#f59e0b', D: '#ef4444' };
 
     return {
       type: 'FeatureCollection',
@@ -78,6 +81,7 @@ export const ClimateMap3D = ({
         const props = feat.properties || {};
         const did = props.district_id;
         const st = stateById[did];
+        const qRow = qualityByDistrict?.[did];
         const val = st?.layers?.[activeLayerKey] ?? null;
         const elev = Number(st?.elevation_m ?? props.elevation_m ?? 280);
         const norm = val !== null && val !== undefined && Number.isFinite(Number(val))
@@ -89,7 +93,10 @@ export const ClimateMap3D = ({
           ? baseMeters + (8000 + norm * 42000) * heightExaggeration
           : baseMeters + 3500 * heightExaggeration;
 
-        const fillColor = norm !== null ? interpolateColor(colors, norm) : '#475569';
+        const grade = qRow?.reliability_grade || st?.provenance?.reliability_grade || 'B';
+        const fillColor = qualityOverlay
+          ? (gradeColors[grade] || '#64748b')
+          : (norm !== null ? interpolateColor(colors, norm) : '#475569');
         const isPrimary = did === selectedDistrictId;
         const isCompare = did === compareDistrictId;
 
@@ -99,8 +106,10 @@ export const ClimateMap3D = ({
           properties: {
             ...props,
             metric_value: val !== null && val !== undefined ? Number(val) : -9999,
-            metric_label: val !== null && val !== undefined ? `${val}` : 'Unavailable',
-            metric_unit: activeLayerMeta?.unit || '',
+            metric_label: qualityOverlay
+              ? `Grade ${grade} (${qRow?.quality_score ?? '--'}/100)`
+              : (val !== null && val !== undefined ? `${val}` : 'Unavailable'),
+            metric_unit: qualityOverlay ? `Missing ${qRow?.missing_pct ?? st?.provenance?.missing_pct ?? 0}%` : (activeLayerMeta?.unit || ''),
             elevation_m: elev,
             fill_color: fillColor,
             extrusion_base: baseMeters,
@@ -110,6 +119,7 @@ export const ClimateMap3D = ({
             is_live: st?.provenance?.is_live ? 1 : 0,
             data_type: st?.provenance?.data_type || 'unknown',
             observed_at: st?.provenance?.observed_at || '',
+            reliability_grade: grade,
           },
         };
       }),
@@ -122,6 +132,8 @@ export const ClimateMap3D = ({
     selectedDistrictId,
     compareDistrictId,
     showTerrain,
+    qualityOverlay,
+    qualityByDistrict,
     heightExaggeration,
   ]);
 
