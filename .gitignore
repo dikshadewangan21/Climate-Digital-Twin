@@ -56,4 +56,5 @@ backend/datasets/imd_2025_districts.csv
 backend/datasets/modis_ndvi_chhattisgarh.csv
 backend/datasets/*.db
 backend/datasets/*.db-*
+backend/datasets/backups/
 backend/saved_models_research/xgboost_forecaster.pkl

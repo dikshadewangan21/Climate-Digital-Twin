@@ -165,3 +165,8 @@ class ForecastVerification(Base):
     rain_in_p10_p90: Mapped[bool] = mapped_column(Boolean)
     is_extreme_heat: Mapped[bool] = mapped_column(Boolean, default=False)
     is_heavy_rain: Mapped[bool] = mapped_column(Boolean, default=False)
+    persistence_tmax_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
+    persistence_rain_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
+    climatology_tmax_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
+    climatology_rain_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tmax_pinball_mean: Mapped[float | None] = mapped_column(Float, nullable=True)

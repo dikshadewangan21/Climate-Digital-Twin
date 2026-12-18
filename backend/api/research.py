@@ -822,3 +822,18 @@ def advanced_scenario_simulation(req: AdvancedScenarioRequest):
             "high_stress_districts_count": sum(1 for a in affected if (a["simulated_heat_risk"] >= 60 or a["simulated_drought_risk"] >= 60)),
         },
     }
+
+
+@router.get("/api/admin/db-health")
+def database_health_and_integrity():
+    """Return SQLite WAL integrity check, table row counts, file sizes, and available snapshot backups."""
+    from services.db_maintenance import get_db_health_report
+    return get_db_health_report()
+
+
+@router.post("/api/admin/db-backup")
+def trigger_database_backup(keep_last: int = Query(5, ge=1, le=25)):
+    """Execute non-blocking atomic SQLite `.backup()` snapshot with integrity check and retention pruning."""
+    from services.db_maintenance import create_sqlite_backup
+    return create_sqlite_backup(keep_last=keep_last)
+

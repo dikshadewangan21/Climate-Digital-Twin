@@ -16,6 +16,9 @@ import math
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from pathlib import Path
+from functools import lru_cache
+
 from sqlalchemy import select
 
 from data_locations import BY_ID, DISTRICTS
@@ -24,6 +27,47 @@ from db.session import get_db
 
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = BACKEND_DIR.parent
+FUSED_CSV = BACKEND_DIR / "datasets" / "fused_chhattisgarh_research.csv"
+EXP2_CSV = ROOT_DIR / "research" / "results" / "exp2_horizon_comparison.csv"
+EXP1_DIST_CSV = ROOT_DIR / "research" / "results" / "exp1_district_performance.csv"
+
+
+@lru_cache(maxsize=1)
+def _get_monthly_climatology() -> dict[tuple[str, int], dict[str, float]]:
+    """
+    Chronological train-only (`date <= 2022-06-30`) district monthly climatology baseline
+    for leakage-free realized forecast baseline comparison.
+    """
+    if not FUSED_CSV.exists():
+        return {}
+    try:
+        import pandas as pd
+        df = pd.read_csv(
+            FUSED_CSV,
+            usecols=["district_id", "date", "temperature_2m_max", "precipitation_sum"],
+        )
+        train_df = df[df["date"] <= "2022-06-30"].copy()
+        if train_df.empty:
+            return {}
+        train_df["month"] = pd.to_datetime(train_df["date"]).dt.month
+        grp = train_df.groupby(["district_id", "month"])[["temperature_2m_max", "precipitation_sum"]].mean()
+        return {
+            (str(did), int(m)): {
+                "temperature_2m_max": round(float(row["temperature_2m_max"]), 3),
+                "precipitation_sum": round(max(0.0, float(row["precipitation_sum"])), 3),
+            }
+            for (did, m), row in grp.iterrows()
+        }
+    except Exception as exc:
+        logger.warning("Failed to compute train-only monthly climatology: %s", exc)
+        return {}
+
+
+def _pinball(y_true: float, q_pred: float, q: float) -> float:
+    err = y_true - q_pred
+    return max(q * err, (q - 1.0) * err)
 
 
 def _today_ist_date() -> str:
@@ -176,6 +220,7 @@ def verify_due_forecasts(
     """
     Match due (`target_date < today_ist`) ForecastRecord entries without existing verification rows
     against completed daily observations from Open-Meteo `past_days` (and Archive fallback if needed).
+    Scores Persistence & Seasonal Climatology baselines alongside ST-GNN+LSTM.
     """
     today = _today_ist_date()
     with get_db() as db:
@@ -189,7 +234,6 @@ def verify_due_forecasts(
         if not pending_due:
             return {"verified_now": 0, "due_checked": 0, "total_verified": len(verified_ids)}
 
-    # Gather observations outside write transaction
     obs_lookup = external_obs_lookup
     if obs_lookup is None:
         if batch_weather is None:
@@ -197,6 +241,7 @@ def verify_due_forecasts(
             batch_weather = live_weather_all_33(past_days=14, forecast_days=3, include_hourly=False)
         obs_lookup = _extract_obs_lookup_from_batch(batch_weather)
 
+    climatology = _get_monthly_climatology()
     now_utc = datetime.now(timezone.utc).isoformat()
     verified_now = 0
 
@@ -210,7 +255,8 @@ def verify_due_forecasts(
         for rec in due_rows:
             if rec.id in verified_ids:
                 continue
-            obs = (obs_lookup.get(rec.district_id) or {}).get(rec.target_date)
+            dist_obs = obs_lookup.get(rec.district_id) or {}
+            obs = dist_obs.get(rec.target_date)
             if not obs:
                 continue
             pred = json.loads(rec.predicted_json)
@@ -227,9 +273,30 @@ def verify_due_forecasts(
             tmax_iv = intervals.get("tmax", {})
             rain_iv = intervals.get("rainfall", {})
             tmax_p10 = float(tmax_iv.get("p10", pred_tmax))
+            tmax_p50 = float(tmax_iv.get("p50", pred_tmax))
             tmax_p90 = float(tmax_iv.get("p90", pred_tmax))
             rain_p10 = float(rain_iv.get("p10", pred_rain))
             rain_p90 = float(rain_iv.get("p90", pred_rain))
+
+            pinball_mean = (
+                _pinball(obs_tmax, tmax_p10, 0.10)
+                + _pinball(obs_tmax, tmax_p50, 0.50)
+                + _pinball(obs_tmax, tmax_p90, 0.90)
+            ) / 3.0
+
+            # Persistence baseline: realized observation on issue date (`created_date`), if available
+            pers_obs = dist_obs.get(rec.created_date)
+            pers_tmax_err = abs(float(pers_obs["temperature_2m_max"]) - obs_tmax) if pers_obs else None
+            pers_rain_err = abs(float(pers_obs["precipitation_sum"]) - obs_rain) if pers_obs else None
+
+            # Train-only Seasonal Climatology baseline
+            try:
+                target_month = int(rec.target_date[5:7])
+            except Exception:
+                target_month = 1
+            clim_ref = climatology.get((rec.district_id, target_month))
+            clim_tmax_err = abs(float(clim_ref["temperature_2m_max"]) - obs_tmax) if clim_ref else None
+            clim_rain_err = abs(float(clim_ref["precipitation_sum"]) - obs_rain) if clim_ref else None
 
             db.add(
                 ForecastVerification(
@@ -257,6 +324,11 @@ def verify_due_forecasts(
                     rain_in_p10_p90=(rain_p10 <= obs_rain <= rain_p90),
                     is_extreme_heat=(obs_tmax >= 40.0),
                     is_heavy_rain=(obs_rain >= 64.5),
+                    persistence_tmax_abs_err=round(pers_tmax_err, 4) if pers_tmax_err is not None else None,
+                    persistence_rain_abs_err=round(pers_rain_err, 4) if pers_rain_err is not None else None,
+                    climatology_tmax_abs_err=round(clim_tmax_err, 4) if clim_tmax_err is not None else None,
+                    climatology_rain_abs_err=round(clim_rain_err, 4) if clim_rain_err is not None else None,
+                    tmax_pinball_mean=round(pinball_mean, 4),
                 )
             )
             verified_now += 1
@@ -283,6 +355,21 @@ def _aggregate_group(rows: list[ForecastVerification]) -> dict[str, Any]:
     tmax_picp = (sum(1 for r in rows if r.tmax_in_p10_p90) / n) * 100.0
     rain_picp = (sum(1 for r in rows if r.rain_in_p10_p90) / n) * 100.0
     tmax_mpiw = sum(r.tmax_interval_width for r in rows) / n
+
+    pers_tmax_vals = [r.persistence_tmax_abs_err for r in rows if r.persistence_tmax_abs_err is not None]
+    pers_rain_vals = [r.persistence_rain_abs_err for r in rows if r.persistence_rain_abs_err is not None]
+    clim_tmax_vals = [r.climatology_tmax_abs_err for r in rows if r.climatology_tmax_abs_err is not None]
+    clim_rain_vals = [r.climatology_rain_abs_err for r in rows if r.climatology_rain_abs_err is not None]
+    pinball_vals = [r.tmax_pinball_mean for r in rows if r.tmax_pinball_mean is not None]
+
+    pers_tmax_mae = (sum(pers_tmax_vals) / len(pers_tmax_vals)) if pers_tmax_vals else None
+    clim_tmax_mae = (sum(clim_tmax_vals) / len(clim_tmax_vals)) if clim_tmax_vals else None
+    skill_vs_pers = (
+        round((1.0 - (tmax_mae / pers_tmax_mae)) * 100.0, 2)
+        if pers_tmax_mae and pers_tmax_mae > 1e-6
+        else None
+    )
+
     return {
         "count": n,
         "tmax_mae_c": round(tmax_mae, 3),
@@ -293,7 +380,33 @@ def _aggregate_group(rows: list[ForecastVerification]) -> dict[str, Any]:
         "tmax_p10_p90_coverage_pct": round(tmax_picp, 2),
         "rain_p10_p90_coverage_pct": round(rain_picp, 2),
         "tmax_mean_interval_width_c": round(tmax_mpiw, 3),
+        "tmax_pinball_mean": round(sum(pinball_vals) / len(pinball_vals), 4) if pinball_vals else None,
+        "persistence_tmax_mae_c": round(pers_tmax_mae, 3) if pers_tmax_mae is not None else None,
+        "persistence_rain_mae_mm": round(sum(pers_rain_vals) / len(pers_rain_vals), 3) if pers_rain_vals else None,
+        "climatology_tmax_mae_c": round(clim_tmax_mae, 3) if clim_tmax_mae is not None else None,
+        "climatology_rain_mae_mm": round(sum(clim_rain_vals) / len(clim_rain_vals), 3) if clim_rain_vals else None,
+        "skill_vs_persistence_pct": skill_vs_pers,
     }
+
+
+def _load_locked_verification_reference() -> dict[str, Any]:
+    """Load verified locked-test horizon & district benchmarks without modifying pending live verification state."""
+    out: dict[str, Any] = {
+        "source_split": "Locked Chronological Test (2024-07-08 to 2026-09-13)",
+        "horizons": [],
+        "districts": [],
+    }
+    try:
+        import pandas as pd
+        if EXP2_CSV.exists():
+            df2 = pd.read_csv(EXP2_CSV)
+            out["horizons"] = df2.to_dict(orient="records")
+        if EXP1_DIST_CSV.exists():
+            df1 = pd.read_csv(EXP1_DIST_CSV)
+            out["districts"] = df1.to_dict(orient="records")
+    except Exception as exc:
+        logger.warning("Could not load locked verification benchmarks: %s", exc)
+    return out
 
 
 def get_verification_summary() -> dict[str, Any]:
@@ -342,6 +455,7 @@ def get_verification_summary() -> dict[str, Any]:
             for d_id in sorted(by_district.keys())
         ],
         "extreme_events": _aggregate_group(extreme_rows),
+        "locked_test_benchmark": _load_locked_verification_reference(),
     }
 
 
@@ -382,6 +496,9 @@ def get_verification_history(limit: int = 100, district_id: str | None = None) -
             "rain_abs_err": v.rain_abs_err,
             "tmax_in_p10_p90": v.tmax_in_p10_p90,
             "tmax_interval_width": v.tmax_interval_width,
+            "persistence_tmax_abs_err": v.persistence_tmax_abs_err,
+            "climatology_tmax_abs_err": v.climatology_tmax_abs_err,
+            "tmax_pinball_mean": v.tmax_pinball_mean,
             "is_extreme_heat": v.is_extreme_heat,
             "is_heavy_rain": v.is_heavy_rain,
         })
