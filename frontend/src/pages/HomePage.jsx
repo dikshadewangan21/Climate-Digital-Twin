@@ -58,6 +58,7 @@ export const HomePage = ({ setActiveTab }) => {
     };
   }, []);
 
+  // Plain-language icons imported: Sliders added at top if needed, using existing Factory/BrainCircuit/Sprout/Truck cleanly
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12 max-w-7xl mx-auto">
       {/* 1. Pauseable Live Climate Advisory Ticker */}
@@ -76,15 +77,23 @@ export const HomePage = ({ setActiveTab }) => {
           </h1>
 
           <p className="text-sm text-slate-200 leading-relaxed max-w-3xl">
-            Unified spatial decision-support prototype integrating live Open-Meteo observations, ST-GNN+LSTM probabilistic forecasts (P10–P50–P90), EnKF twin state assimilation, industrial–agricultural nexus stress, and highway corridor disruption screening across all 33 districts of Chhattisgarh.
+            Easy-to-use climate portal for all 33 districts of Chhattisgarh. Check live district weather, 7-day forecast ranges, heat and flood risk, safe highway travel windows, and test &ldquo;What-If&rdquo; scenarios for rainfall changes, heat stress, and industrial pollution reduction.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => setActiveTab('scenario-simulation')}
               className="px-5 py-2.5 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
             >
-              <span>Open Live State Dashboard</span>
+              <span>Try What-If Climate Simulator</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => setActiveTab('dashboard')}
+              className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
+            >
+              <span>Open Live Weather Dashboard</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
@@ -108,57 +117,57 @@ export const HomePage = ({ setActiveTab }) => {
           <div className="text-2xl font-black text-[#0f2942] font-mono metric-num">33 / 33</div>
           <div className="text-xs text-slate-600 flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" />
-            Full state spatial boundary coverage
+            Complete state district coverage
           </div>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-[#d5dfec] border-l-4 border-l-[#b91c1c] shadow-sm space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            High / Critical Risk Districts
+            High Risk Districts
           </div>
           <div className="text-2xl font-black text-[#b91c1c] font-mono metric-num">
             {kpiStats.highRiskCount}
           </div>
           <div className="text-xs text-slate-600">
-            Dynamic H-E-V-CC &amp; 3-Hazard Engine
+            Combined heat, flood &amp; drought check
           </div>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-[#d5dfec] border-l-4 border-l-[#047857] shadow-sm space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            CQR Probabilistic Coverage
+            Forecast Reliability
           </div>
           <div className="text-2xl font-black text-[#047857] font-mono metric-num">
             {kpiStats.cqrCoveragePct}
           </div>
           <div className="text-xs text-slate-600">
-            Empirical 80% target interval (Test n=104,544)
+            Historical 80% target range accuracy
           </div>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-[#d5dfec] border-l-4 border-l-[#b45309] shadow-sm space-y-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Data Provenance &amp; Missingness
+            Live Data Coverage
           </div>
           <div className="text-2xl font-black text-[#0f2942] font-mono metric-num">
-            Grade {kpiStats.reliabilityGrade} <span className="text-sm font-normal text-slate-500">({kpiStats.missingPct} miss)</span>
+            Grade {kpiStats.reliabilityGrade} <span className="text-sm font-normal text-slate-500">({kpiStats.missingPct} missing)</span>
           </div>
           <div className="text-xs text-slate-600 flex items-center gap-1">
             <Database className="w-3.5 h-3.5 text-[#b45309]" />
-            Open-Meteo + ERA5-Land + DEM
+            Open-Meteo Live Weather &amp; Soil Data
           </div>
         </div>
       </section>
 
-      {/* 4. Departmental Officer Quick-Access Cells */}
+      {/* 4. Departmental Officer & Citizen Quick-Access Cells */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-extrabold text-[#0f2942] tracking-tight">
-              Departmental Decision-Support Modules
+              Decision-Support Tools for Officers &amp; Citizens
             </h2>
             <p className="text-xs text-slate-600">
-              Select a specialized operational view tailored for state disaster, industrial, agriculture, and transport departments.
+              Pick a tool below to test What-If climate impacts, inspect 7-day weather ranges, assess district risks, or check safe road travel times.
             </p>
           </div>
         </div>
@@ -166,48 +175,48 @@ export const HomePage = ({ setActiveTab }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
             {
+              dept: 'Planning & Climate Impact Cell',
+              title: 'What-If Climate & Mitigation Simulator',
+              desc: 'Test interactive scenarios: What if rainfall drops by 20%, temperatures rise by +2°C, or factories in Korba, Raigarh, Bhilai, and Raipur cut emissions and add green cover?',
+              accent: 'border-t-4 border-t-[#f97316]',
+              Icon: Factory,
+              primaryTab: 'scenario-simulation',
+              primaryLabel: 'Open What-If Simulator',
+              secondaryTab: 'nexus',
+              secondaryLabel: 'Industry, Agri & Water',
+            },
+            {
               dept: 'Disaster Management & Weather Cell',
-              title: 'AI Uncertainty Forecasts & 3D GIS Twin',
-              desc: 'Inspect 1–7 day ST-GNN+LSTM P10–P50–P90 prediction intervals, >15/35/64.5 mm heavy-rain probabilities, and 9-layer 3D terrain maps.',
+              title: '7-Day Weather Ranges & 3D District Map',
+              desc: 'Check expected temperatures, low-to-high forecast ranges, chance of moderate or heavy rainfall, and explore all 33 districts on an interactive 3D map.',
               accent: 'border-t-4 border-t-[#0f2942]',
               Icon: BrainCircuit,
               primaryTab: 'ai-prediction',
-              primaryLabel: 'Open AI Uncertainty',
+              primaryLabel: 'View Weather Forecast',
               secondaryTab: 'climate-map-3d',
-              secondaryLabel: '3D Terrain Map',
+              secondaryLabel: 'Open 3D Map',
             },
             {
-              dept: 'Industry & Environment Department',
-              title: 'Industrial Mitigation Sandbox (Korba/Raigarh/Bhilai/Raipur)',
-              desc: 'Test counterfactual emission abatement, green-belt buffers, and peak solar load shifting with transparent before-vs-after UHI & stress indices.',
+              dept: 'District Risk & Agriculture Cell',
+              title: 'District Risk Matrix & 10-Year Trends',
+              desc: 'Compare district safety scores using Weather Threat, Exposed Areas, Local Vulnerability, and Preparedness, plus inspect 10-year temperature, drought, and heavy rain history.',
               accent: 'border-t-4 border-t-[#047857]',
-              Icon: Factory,
-              primaryTab: 'scenario-simulation',
-              primaryLabel: 'Launch Mitigation Sandbox',
-              secondaryTab: 'nexus',
-              secondaryLabel: 'Industrial Registry',
-            },
-            {
-              dept: 'District Vulnerability & Agriculture Cell',
-              title: 'Dynamic Vulnerability Matrix & Climate Trends',
-              desc: 'Configure H/E/V/CC weights, inspect compound hazard triggers (Heat+AQI, Waterlogging, Ag Deficit), Mann–Kendall trends, and ETCCDI extremes.',
-              accent: 'border-t-4 border-t-[#b45309]',
               Icon: Sprout,
               primaryTab: 'climate-risk',
-              primaryLabel: 'Dynamic Vulnerability',
+              primaryLabel: 'District Risk & Alerts',
               secondaryTab: 'climate-history',
-              secondaryLabel: 'Trends & ETCCDI',
+              secondaryLabel: '10-Year Trends',
             },
             {
               dept: 'Transport & Freight Logistics Cell',
-              title: 'Highway Corridor Disruption & Safe Windows',
-              desc: 'Evaluate Raipur–Bilaspur–Korba, Raipur–Durg–Rajnandgaon, and NH-30 Jagdalpur corridors for rain, heat, smog/fog proxy & safe departure slots.',
+              title: 'Highway Safety & Safe Travel Windows',
+              desc: 'Check Raipur–Bilaspur–Korba, Raipur–Durg–Rajnandgaon, and Jagdalpur highways for heavy rain, extreme heat, and fog/smog risk with recommended safe departure times.',
               accent: 'border-t-4 border-t-[#b91c1c]',
               Icon: Truck,
               primaryTab: 'logistics',
-              primaryLabel: 'Corridor Risk Layer',
+              primaryLabel: 'Highway Travel Risk',
               secondaryTab: 'research-analytics',
-              secondaryLabel: 'Research Evidence & Replay',
+              secondaryLabel: 'Technical Research & Export',
             },
           ].map((card) => {
             const Icon = card.Icon;

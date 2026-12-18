@@ -70,7 +70,7 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
   const aqiRange = impacts?.aqi_improvement_pct_range || [0, 0];
 
   return (
-    <section className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-5">
+    <section id="industrial-mitigation" className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-5">
       {/* Mandatory Scientific Simulation Callout */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 border-l-4 border-l-purple-400 text-slate-200 text-xs">
         <div className="flex items-center gap-2 font-bold">
@@ -87,13 +87,13 @@ export const DigitalTwinSandbox = ({ activeDistrict }) => {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-400/30 text-purple-300 text-[10px] font-bold uppercase tracking-wider">
             <Factory className="w-3.5 h-3.5" />
-            <span>Digital Twin Sandbox — Industrial Mitigation</span>
+            <span>Industrial &amp; City Mitigation Simulator</span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
-            Industry–Climate–Mitigation Sandbox ({result?.hub_name || 'Korba Thermal Belt'})
+            Clean Air &amp; Cooling Simulator — {result?.hub_name || 'Korba Industrial Belt'}
           </h2>
           <p className="text-xs text-slate-400">
-            Interactive formula-based counterfactual sandbox for Chhattisgarh&apos;s high-emission industrial corridors (Korba, Raigarh, Bhilai–Durg, Raipur Siltara/Urla).
+            Move the sliders below to test how cutting industrial emissions, planting green cover, and shifting daytime peak heat loads help cool Chhattisgarh&apos;s major industrial hubs.
           </p>
         </div>
 

@@ -359,7 +359,7 @@ export const DashboardPage = ({
                 </div>
               </div>
               <div className="pt-2 border-t border-cyan-500/20 text-[10px] text-slate-400 flex items-center justify-between">
-                <span>Outlook: <strong className="text-cyan-300">Intelligent Forecast</strong></span>
+                <span>Model: <strong className="text-cyan-300">AI Forecast Model</strong></span>
                 <span className="text-emerald-400 font-medium">Confidence: High</span>
               </div>
             </div>
@@ -372,16 +372,48 @@ export const DashboardPage = ({
 
       </div>
 
+      {/* Prominent Interactive What-If Climate Simulator Banner */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-emerald-50 border border-[#cbd5e1] border-l-4 border-l-[#f97316] shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#b45309]">
+            Interactive Planning Tool • Scenario Simulation (Not an Official Forecast)
+          </div>
+          <h2 className="text-base sm:text-lg font-extrabold text-[#0f2942]">
+            What-If Climate &amp; Industrial Mitigation Simulator — {currentDistrict.name}
+          </h2>
+          <p className="text-xs text-[#475569]">
+            Test how a +2°C heat spike, 20% rainfall drop, or industrial pollution controls &amp; green cover change heat and drought risk.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab && setActiveTab('scenario-simulation')}
+            className="gigw-dark px-4 py-2 rounded-xl bg-[#0f2942] hover:bg-[#1e3a5f] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm"
+          >
+            <span>Open What-If Simulator</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab && setActiveTab('climate-risk')}
+            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#0f2942] border border-[#cbd5e1] text-xs font-semibold cursor-pointer transition-colors"
+          >
+            Check District Risk Score
+          </button>
+        </div>
+      </div>
+
       {/* Main Visualization: Temperature & Precipitation Trend Horizon */}
       <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 font-heading">
               <Activity className="w-4 h-4 text-cyan-400" />
-              <span>Multi-Day Weather & Climate Trends</span>
+              <span>14-Day Weather &amp; Rainfall Outlook</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Recent weather observations seamlessly connecting into 7-day future projections.
+              Compare the past 7 days of recorded weather with the next 7 days of forecasted temperatures and rainfall.
             </p>
           </div>
 
@@ -493,7 +525,7 @@ export const DashboardPage = ({
               <span>14-Day Weather Horizon</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Previous 7 Days (Observed) | Today | Next 7 Days (AI Autoregressive Forecast)
+              Previous 7 Days (Recorded) | Today | Next 7 Days (7-Day Weather Forecast)
             </p>
           </div>
           <button

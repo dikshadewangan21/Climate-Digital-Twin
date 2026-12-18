@@ -28,20 +28,20 @@ function trendBadge(dir, sig) {
     return {
       cls: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
       Icon: TrendingUp,
-      text: 'Increasing (p < 0.05)',
+      text: 'Rising Trend',
     };
   }
   if (dir === 'decreasing' && sig) {
     return {
       cls: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
       Icon: TrendingDown,
-      text: 'Decreasing (p < 0.05)',
+      text: 'Falling Trend',
     };
   }
   return {
     cls: 'bg-slate-800/80 text-slate-300 border-slate-700',
     Icon: Minus,
-    text: 'No Significant Trend',
+    text: 'Stable (No Clear Shift)',
   };
 }
 
@@ -49,6 +49,7 @@ export const LongTermTrendsSection = ({ district }) => {
   const districtId = district?.id || 'raipur';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showTechnical, setShowTechnical] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +68,7 @@ export const LongTermTrendsSection = ({ district }) => {
   if (loading && !data) {
     return (
       <div className="p-5 rounded-3xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400">
-        Computing Mann–Kendall trends, Sen&apos;s Slopes &amp; ETCCDI indices...
+        Loading 10-year temperature, drought, and heavy rainfall trends...
       </div>
     );
   }
@@ -90,36 +91,45 @@ export const LongTermTrendsSection = ({ district }) => {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>Long-Term Trends &amp; ETCCDI Extremes · {data.district_name}</span>
+            <span>10-Year Weather Trends &amp; Extremes · {data.district_name}</span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
-            Mann–Kendall Trend Tests, Sen&apos;s Slope, SPI &amp; ETCCDI Extreme Indices
+            10-Year Temperature, Drought &amp; Heavy Rain History
           </h2>
           <p className="text-xs text-slate-400">
-            Complete calendar years: {(data.complete_calendar_years || []).join(', ')} • Archive span: {data.archive_span?.start_date} to {data.archive_span?.end_date}
+            Covers full years {(data.complete_calendar_years || []).join(', ')} ({data.archive_span?.start_date} to {data.archive_span?.end_date}). Shows whether heat, dry spells, and heavy rain are rising or staying steady.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowTechnical((v) => !v)}
+          className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 cursor-pointer"
+        >
+          {showTechnical ? 'Hide Technical Stats' : 'View Technical Trend Stats (Mann–Kendall τ)'}
+        </button>
       </div>
 
       {/* Explicit Baseline Disclosure Banner */}
       <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 border-l-4 border-l-amber-400 text-amber-100 text-xs">
         <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
         <span>
-          <strong className="text-amber-300">Scientific Baseline Note:</strong> {data.baseline_note}
+          <strong className="text-amber-300">Baseline Note:</strong> {data.baseline_note}
         </span>
       </div>
 
-      {/* Trend & ETCCDI Summary Cards */}
+      {/* Trend & Extremes Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-          <div className="text-xs text-slate-400 font-semibold">Annual Tmax Trend (Sen&apos;s Slope)</div>
+          <div className="text-xs text-slate-400 font-semibold">10-Year Temperature Change</div>
           <div className="text-2xl font-black font-mono text-rose-300">
             {ann.tmax_mean?.sens_slope_per_decade >= 0 ? '+' : ''}
-            {ann.tmax_mean?.sens_slope_per_decade ?? 0} <span className="text-xs font-normal text-slate-400">°C/dec</span>
+            {ann.tmax_mean?.sens_slope_per_decade ?? 0} <span className="text-xs font-normal text-slate-400">°C / decade</span>
           </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            τ = {ann.tmax_mean?.tau ?? 0} • p = {ann.tmax_mean?.p_value ?? 1}
-          </div>
+          {showTechnical && (
+            <div className="text-[11px] font-mono text-slate-400">
+              Mann–Kendall τ = {ann.tmax_mean?.tau ?? 0} • p = {ann.tmax_mean?.p_value ?? 1}
+            </div>
+          )}
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${tmaxMeta.cls}`}>
             <TmaxIcon className="w-3 h-3" />
             {tmaxMeta.text}
@@ -127,14 +137,16 @@ export const LongTermTrendsSection = ({ district }) => {
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-          <div className="text-xs text-slate-400 font-semibold">Annual Rainfall Trend</div>
+          <div className="text-xs text-slate-400 font-semibold">10-Year Rainfall Change</div>
           <div className="text-2xl font-black font-mono text-cyan-300">
             {ann.rainfall_total?.sens_slope_per_decade >= 0 ? '+' : ''}
-            {ann.rainfall_total?.sens_slope_per_decade ?? 0} <span className="text-xs font-normal text-slate-400">mm/dec</span>
+            {ann.rainfall_total?.sens_slope_per_decade ?? 0} <span className="text-xs font-normal text-slate-400">mm / decade</span>
           </div>
-          <div className="text-[11px] font-mono text-slate-400">
-            τ = {ann.rainfall_total?.tau ?? 0} • p = {ann.rainfall_total?.p_value ?? 1}
-          </div>
+          {showTechnical && (
+            <div className="text-[11px] font-mono text-slate-400">
+              Mann–Kendall τ = {ann.rainfall_total?.tau ?? 0} • p = {ann.rainfall_total?.p_value ?? 1}
+            </div>
+          )}
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${rainMeta.cls}`}>
             <RainIcon className="w-3 h-3" />
             {rainMeta.text}
@@ -144,13 +156,13 @@ export const LongTermTrendsSection = ({ district }) => {
         <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
           <div className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5 text-amber-400" />
-            Consecutive Dry Days (CDD)
+            Longest Dry Spell (Avg/yr)
           </div>
           <div className="text-2xl font-black font-mono text-amber-300">
             {etc.mean_cdd_days ?? 0} <span className="text-xs font-normal text-slate-400">days/yr</span>
           </div>
           <div className="text-[11px] font-mono text-slate-400">
-            Peak Dry Spell: {etc.max_cdd_days ?? 0}d • Mean CWD: {etc.mean_cwd_days ?? 0}d
+            Longest Recorded: {etc.max_cdd_days ?? 0}d • Wet Spell Avg: {etc.mean_cwd_days ?? 0}d
           </div>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${cddMeta.cls}`}>
             <CddIcon className="w-3 h-3" />
@@ -161,25 +173,25 @@ export const LongTermTrendsSection = ({ district }) => {
         <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
           <div className="text-xs text-slate-400 font-semibold flex items-center gap-1.5">
             <Droplets className="w-3.5 h-3.5 text-sky-400" />
-            Heavy Rain Extremes (ETCCDI)
+            Heavy Rain Days
           </div>
           <div className="text-2xl font-black font-mono text-sky-300">
-            {etc.mean_r20mm_days ?? 0} <span className="text-xs font-normal text-slate-400">R20mm d/yr</span>
+            {etc.mean_r20mm_days ?? 0} <span className="text-xs font-normal text-slate-400">days/yr (&ge;20mm)</span>
           </div>
           <div className="text-[11px] font-mono text-slate-400">
-            IMD Heavy (R64.5mm): {etc.mean_r64_5mm_days ?? 0} d/yr
+            Very Heavy (&ge;64.5mm): {etc.mean_r64_5mm_days ?? 0} days/yr
           </div>
           <div className="text-[10px] font-mono text-rose-300">
-            SPI-30 Drought Months (≤-1.0): {etc.moderate_drought_months_spi30_le_m1 ?? 0}/{etc.total_months_evaluated ?? 0}
+            Dry Drought Months: {etc.moderate_drought_months_spi30_le_m1 ?? 0}/{etc.total_months_evaluated ?? 0}
           </div>
         </div>
       </div>
 
-      {/* Charts: Annual ETCCDI Extremes + Recent 60-Month SPI-30/SPI-90 */}
+      {/* Charts: Annual Dry/Wet Spells & Heavy Rain Days + Monthly Drought Level */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Annual ETCCDI CDD / CWD &amp; Heavy Rain Days (2017–2025)
+            Annual Longest Dry Spell, Wet Spell &amp; Heavy Rain Days (2017–2025)
           </h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -189,9 +201,9 @@ export const LongTermTrendsSection = ({ district }) => {
                 <YAxis stroke="#64748b" tick={{ fontSize: 10 }} />
                 <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: 11 }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="cdd_days" name="Max Dry Spell (CDD)" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="cwd_days" name="Max Wet Spell (CWD)" fill="#10b981" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="r20mm_days" name="Heavy Rain (R20mm)" fill="#38bdf8" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="cdd_days" name="Longest Dry Spell (Days)" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="cwd_days" name="Longest Wet Spell (Days)" fill="#10b981" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="r20mm_days" name="Heavy Rain Days (>=20mm)" fill="#38bdf8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -199,7 +211,7 @@ export const LongTermTrendsSection = ({ district }) => {
 
         <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Monthly Standardized Precipitation Index (SPI-30 &amp; SPI-90)
+            Monthly Drought Level (1-Month &amp; 3-Month Index — Below -1 = Dry)
           </h3>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -212,8 +224,8 @@ export const LongTermTrendsSection = ({ district }) => {
                 <ReferenceLine y={-1.5} stroke="#ef4444" strokeDasharray="3 3" />
                 <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: 11 }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line type="monotone" dataKey="spi_30" name="SPI-30" stroke="#38bdf8" strokeWidth={1.8} dot={false} />
-                <Line type="monotone" dataKey="spi_90" name="SPI-90" stroke="#a855f7" strokeWidth={1.8} dot={false} />
+                <Line type="monotone" dataKey="spi_30" name="1-Month Drought Level" stroke="#38bdf8" strokeWidth={1.8} dot={false} />
+                <Line type="monotone" dataKey="spi_90" name="3-Month Drought Level" stroke="#a855f7" strokeWidth={1.8} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

@@ -66,13 +66,13 @@ export const MobilityLogisticsPage = () => {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
             <Truck className="w-3.5 h-3.5" />
-            <span>CHHATTISGARH MOBILITY & FREIGHT LOGISTICS LAYER</span>
+            <span>HIGHWAY TRAVEL &amp; FREIGHT SAFETY</span>
           </div>
           <h1 className="text-2xl font-black text-white font-heading">
-            Transit Corridor Climate Disruption & Safe Travel Windows
+            Highway Travel Risk &amp; Safe Departure Windows
           </h1>
           <p className="text-xs text-slate-300 max-w-3xl">
-            Live & 24-hour corridor screening across major industrial and intercity highway trunks for heavy rain, extreme heat stress, and meteorological low-visibility smog/fog proxies.
+            Click any major Chhattisgarh highway below to check weather delays from heavy rain, extreme heat, or low visibility, and find the safest travel hours over the next 24 hours.
           </p>
         </div>
         <button
@@ -81,7 +81,7 @@ export const MobilityLogisticsPage = () => {
           className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-2 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          Refresh Corridors
+          Refresh Highways
         </button>
       </div>
 
@@ -138,7 +138,7 @@ export const MobilityLogisticsPage = () => {
                 <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
                   <div className="flex items-center gap-1 text-[10px] text-slate-400">
                     <EyeOff className="w-3 h-3 text-amber-400" />
-                    Smog/Fog Proxy
+                    Fog / Visibility
                   </div>
                   <div className="font-mono font-bold text-amber-300 mt-0.5">{peaks.low_visibility_smog_proxy ?? 0}/100</div>
                 </div>

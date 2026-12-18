@@ -92,10 +92,10 @@ export const ClimateHistoryPage = ({
               <span>HISTORICAL WEATHER ARCHIVE</span>
             </div>
             <h1 className="text-2xl font-black text-white font-heading tracking-tight">
-              Climate History & Long-Term Trends
+              10-Year Weather History &amp; Trends
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              Multi-year recorded climate observations for <strong className="text-slate-200">{currentDistrict.name}</strong>.
+              Recorded daily temperatures, rainfall, dry spells, and heavy rain history for <strong className="text-slate-200">{currentDistrict.name}</strong>.
             </p>
           </div>
 

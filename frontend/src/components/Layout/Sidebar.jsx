@@ -124,7 +124,12 @@ export const Sidebar = ({
                             }`}
                           />
                           {!sidebarCollapsed && (
-                            <span className="text-xs tracking-wide truncate">{item.label}</span>
+                            <span className="text-xs tracking-wide truncate flex-1">{item.label}</span>
+                          )}
+                          {!sidebarCollapsed && item.highlight && !isActive && (
+                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                              Try
+                            </span>
                           )}
                         </button>
                       );

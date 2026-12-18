@@ -75,7 +75,7 @@ export const AlertsPage = ({ districts = [], setActiveDistrict, setActiveTab }) 
             Hazard & Safety Alerts
           </h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            Real-time hazard detection for extreme heat, heavy rainfall, and dry conditions across Chhattisgarh.
+            Real-time heat, heavy rain, and dry-condition warnings across all 33 districts (Green = Safe, Amber = Caution, Red = High Risk).
           </p>
         </div>
 

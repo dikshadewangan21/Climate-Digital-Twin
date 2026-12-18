@@ -204,14 +204,13 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
             <Globe2 className="w-3.5 h-3.5" />
-            <span>3D CHHATTISGARH CLIMATE DIGITAL TWIN (MAPLIBRE GL WEBGL2 + COPERNICUS DEM GLO-90)</span>
+            <span>3D CHHATTISGARH DISTRICT CLIMATE MAP</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Interactive 33-District 3D Terrain & Spatio-Temporal Climate Explorer
+            Interactive 33-District 3D Terrain &amp; Climate Explorer
           </h1>
           <p className="text-xs text-slate-300 max-w-3xl">
-            Boundaries clip the OpenStreetMap state silhouette cleanly across all 33 modern districts with real 90m Copernicus DEM relief.
-            Toggle 9 live, satellite/reanalysis, compound-risk, and AI forecast layers across time.
+            Click any district on the map to view live weather, 7-day history, and forecast ranges, or switch layers to inspect heat, rainfall, soil dryness, and flood/drought risk.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -477,7 +476,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <div className="text-slate-400">EnKF Updated Tmax</div>
+                  <div className="text-slate-400">Synced Max Temp</div>
                   <div className="text-base font-bold font-mono text-indigo-300">
                     {primaryRow.enkf_updated_tmax ?? 'Sync Pending'}{' '}
                     {primaryRow.enkf_correction_tmax !== null && primaryRow.enkf_correction_tmax !== undefined && (
@@ -494,7 +493,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
             {detailPrimary?.history_7d?.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                  <span>Recent 7-Day Observed Tmax (°C)</span>
+                  <span>Past 7 Days Recorded Max Temp (°C)</span>
                   <span className="text-[10px] text-slate-500 font-mono">Open-Meteo Daily</span>
                 </div>
                 <div className="h-32 w-full">
@@ -504,18 +503,18 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                       <XAxis dataKey="date" tickFormatter={(v) => String(v).slice(5)} tick={{ fill: '#94a3b8', fontSize: 10 }} />
                       <YAxis domain={['auto', 'auto']} tick={{ fill: '#94a3b8', fontSize: 10 }} width={32} />
                       <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: 11 }} />
-                      <Area type="monotone" dataKey="tmax_c" name="Tmax (°C)" stroke="#38bdf8" fill="#0284c7" fillOpacity={0.25} />
+                      <Area type="monotone" dataKey="tmax_c" name="Max Temp (°C)" stroke="#38bdf8" fill="#0284c7" fillOpacity={0.25} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
             )}
 
-            {/* ST-GNN+LSTM Multi-Horizon Probabilistic Forecast */}
+            {/* Multi-Horizon Forecast Range */}
             {detailPrimary?.forecast_horizons?.length > 0 && (
               <div className="space-y-1.5">
                 <div className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                  <span>ST-GNN+LSTM Forecast & CQR P10/P50/P90</span>
+                  <span>7-Day Forecast Range (Low / Expected / High)</span>
                   <span className="text-[10px] text-indigo-300 font-mono">1d–7d</span>
                 </div>
                 <div className="h-36 w-full">
@@ -525,9 +524,9 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                       <XAxis dataKey="horizon_days" tickFormatter={(v) => `+${v}d`} tick={{ fill: '#94a3b8', fontSize: 10 }} />
                       <YAxis domain={['auto', 'auto']} tick={{ fill: '#94a3b8', fontSize: 10 }} width={32} />
                       <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: 11 }} />
-                      <Line type="monotone" dataKey="tmax_p90" name="P90 (°C)" stroke="#f59e0b" strokeDasharray="4 4" dot={{ r: 2 }} />
-                      <Line type="monotone" dataKey="tmax_p50" name="P50 (°C)" stroke="#22d3ee" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="tmax_p10" name="P10 (°C)" stroke="#60a5fa" strokeDasharray="4 4" dot={{ r: 2 }} />
+                      <Line type="monotone" dataKey="tmax_p90" name="High Range (°C)" stroke="#f59e0b" strokeDasharray="4 4" dot={{ r: 2 }} />
+                      <Line type="monotone" dataKey="tmax_p50" name="Expected (°C)" stroke="#22d3ee" strokeWidth={2} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="tmax_p10" name="Low Range (°C)" stroke="#60a5fa" strokeDasharray="4 4" dot={{ r: 2 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -565,7 +564,7 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 font-mono">
                     <tr>
-                      <td className="py-1.5 font-sans text-slate-400">Elevation (DEM)</td>
+                      <td className="py-1.5 font-sans text-slate-400">Elevation</td>
                       <td>{primaryRow.elevation_m} m</td>
                       <td>{compareRow.elevation_m} m</td>
                     </tr>
@@ -590,18 +589,18 @@ export const ClimateMap3DPage = ({ activeDistrict }) => {
                       <td>{compareRow.layers.compound_risk ?? 'N/A'}</td>
                     </tr>
                     <tr>
-                      <td className="py-1.5 font-sans text-slate-400">AI Tmax (P50)</td>
+                      <td className="py-1.5 font-sans text-slate-400">Expected Max Temp</td>
                       <td>{primaryRow.layers.ai_predicted_temp} °C</td>
                       <td>{compareRow.layers.ai_predicted_temp} °C</td>
                     </tr>
                     <tr>
-                      <td className="py-1.5 font-sans text-slate-400">CQR Width (P90-10)</td>
+                      <td className="py-1.5 font-sans text-slate-400">Forecast Uncertainty (±)</td>
                       <td>±{(primaryRow.layers.uncertainty / 2).toFixed(2)} °C</td>
                       <td>±{(compareRow.layers.uncertainty / 2).toFixed(2)} °C</td>
                     </tr>
                     {detailCompare?.forecast_horizons?.[3] && detailPrimary?.forecast_horizons?.[3] && (
                       <tr>
-                        <td className="py-1.5 font-sans text-slate-400">+7d Tmax Range</td>
+                        <td className="py-1.5 font-sans text-slate-400">Day-7 Temp Range</td>
                         <td>{detailPrimary.forecast_horizons[3].tmax_p10}–{detailPrimary.forecast_horizons[3].tmax_p90}°C</td>
                         <td>{detailCompare.forecast_horizons[3].tmax_p10}–{detailCompare.forecast_horizons[3].tmax_p90}°C</td>
                       </tr>

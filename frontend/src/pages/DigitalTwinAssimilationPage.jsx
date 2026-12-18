@@ -157,13 +157,13 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
             <Activity className="w-3.5 h-3.5" />
-            <span>AUTONOMOUS ENKF DIGITAL TWIN & VERIFICATION LOOP</span>
+            <span>33-DISTRICT LIVE DATA SYNC &amp; FORECAST CHECK</span>
           </div>
           <h1 className="text-2xl font-black text-white font-heading">
-            Digital Twin State Assimilation & Monitoring
+            Live Data Sync &amp; Forecast Accuracy Monitor
           </h1>
           <p className="text-xs text-slate-300">
-            {twinState?.assimilation_method} • DB-persisted synchronization across all 33 Chhattisgarh districts.
+            Automatically updates all 33 districts with live weather observations, adjusts forecast errors, and tracks forecast accuracy over time.
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
             className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            <span>{syncing ? 'Synchronizing 33 Districts...' : 'Run Live Sync & EnKF'}</span>
+            <span>{syncing ? 'Updating 33 Districts...' : 'Sync All 33 Districts Now'}</span>
           </button>
         </div>
       </div>
@@ -196,14 +196,14 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Server className="w-4 h-4 text-cyan-400" />
-            <span>Digital Twin Autonomous Synchronization & Provider Health</span>
+            <span>Automatic Live Weather Sync &amp; Data Health</span>
           </h2>
           <div className="flex items-center gap-2 text-[11px] font-mono">
             <span className={`px-2.5 py-0.5 rounded-full border ${syncStatus?.scheduler_enabled ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40' : 'bg-amber-950 text-amber-300 border-amber-500/40'}`}>
-              Scheduler: {syncStatus?.scheduler_enabled ? `ACTIVE (${syncStatus.sync_interval_minutes}m)` : 'DISABLED'}
+              Auto-Sync: {syncStatus?.scheduler_enabled ? `ACTIVE (${syncStatus.sync_interval_minutes}m)` : 'DISABLED'}
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-700 text-slate-300">
-              Runs Stored: {syncStatus?.total_sync_runs ?? syncHistory.length}
+              Updates Logged: {syncStatus?.total_sync_runs ?? syncHistory.length}
             </span>
           </div>
         </div>
@@ -222,7 +222,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
             <div className="text-lg font-black text-sky-300 mt-1 font-mono">
               {twinState?.soil_moisture_observed_date || selectedRow?.soil_moisture_date || '--'}
             </div>
-            <div className="text-[10px] text-slate-500">0–7 cm persisted</div>
+            <div className="text-[10px] text-slate-500">Topsoil (0–7 cm)</div>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -232,34 +232,34 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
                 ? new Date(syncStatus.next_scheduled_sync_utc).toLocaleTimeString()
                 : 'Startup / Pending'}
             </div>
-            <div className="text-[10px] text-slate-500">DB mutex locked</div>
+            <div className="text-[10px] text-slate-500">Auto background job</div>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">EnKF Obs Validated</div>
+            <div className="text-[10px] text-slate-400 uppercase">Valid Live Readings</div>
             <div className="text-xl font-black text-white mt-1">
               {valSummary?.accepted_obs_cells ?? '231'} / {valSummary?.total_obs_cells ?? '231'}
             </div>
             <div className="text-[10px] text-slate-500">
-              Stale/Outlier gated: {(valSummary?.stale_blocked_districts ?? 0) + (valSummary?.outliers_rejected_count ?? 0)}
+              Filtered outliers: {(valSummary?.stale_blocked_districts ?? 0) + (valSummary?.outliers_rejected_count ?? 0)}
             </div>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">Prior → EnKF Tmax RMSE</div>
+            <div className="text-[10px] text-slate-400 uppercase">Before → After Sync Error</div>
             <div className="text-lg font-black text-emerald-400 mt-1 font-mono">
               {diag.background_temp_rmse_c ?? '--'}° → {diag.analysis_temp_rmse_c ?? '--'}°C
             </div>
-            <div className="text-[10px] text-slate-500">24h diurnal aligned</div>
+            <div className="text-[10px] text-slate-500">24h aligned check</div>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">24h Verified Forecasts</div>
+            <div className="text-[10px] text-slate-400 uppercase">Verified Forecasts</div>
             <div className="text-xl font-black text-cyan-300 mt-1">
               {verifSummary?.total_verified ?? 0}
             </div>
             <div className="text-[10px] text-slate-500">
-              Archived: {verifSummary?.total_archived_forecasts ?? 0}
+              Stored: {verifSummary?.total_archived_forecasts ?? 0}
             </div>
           </div>
         </div>
@@ -295,7 +295,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Target className="w-4 h-4 text-emerald-400" />
-            <span>Realized Forecast Verification Loop (Predicted vs Observed)</span>
+            <span>Forecast Accuracy Check (Predicted vs. Actual Weather)</span>
           </h2>
           <span className="text-[11px] font-mono text-slate-400">
             Status: <strong className="text-cyan-300">{verifSummary?.status || 'active'}</strong>
@@ -306,23 +306,23 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
           <>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[10px] text-slate-400">Tmax MAE</div>
+                <div className="text-[10px] text-slate-400">Avg Max Temp Error</div>
                 <div className="text-lg font-black text-emerald-400 font-mono">{verifOverall.tmax_mae_c}°C</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[10px] text-slate-400">Tmax RMSE / Bias</div>
+                <div className="text-[10px] text-slate-400">Temp Spread / Bias</div>
                 <div className="text-lg font-black text-cyan-300 font-mono">{verifOverall.tmax_rmse_c}° / {verifOverall.tmax_bias_c}°C</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[10px] text-slate-400">Rain MAE</div>
+                <div className="text-[10px] text-slate-400">Avg Rain Error</div>
                 <div className="text-lg font-black text-blue-300 font-mono">{verifOverall.rain_mae_mm} mm</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[10px] text-slate-400">P10–P90 PICP Coverage</div>
+                <div className="text-[10px] text-slate-400">Forecast Reliability</div>
                 <div className="text-lg font-black text-amber-300 font-mono">{verifOverall.tmax_p10_p90_coverage_pct}%</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                <div className="text-[10px] text-slate-400">Mean Interval Width</div>
+                <div className="text-[10px] text-slate-400">Avg Range Width</div>
                 <div className="text-lg font-black text-slate-200 font-mono">{verifOverall.tmax_mean_interval_width_c}°C</div>
               </div>
             </div>
@@ -336,8 +336,8 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
                     <YAxis stroke="#64748b" tick={{ fontSize: 10 }} unit="°C" />
                     <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', fontSize: '11px' }} />
                     <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="predicted" name="Predicted Tmax" stroke="#38bdf8" strokeWidth={2} />
-                    <Line type="monotone" dataKey="observed" name="Realized Observed Tmax" stroke="#10b981" strokeWidth={2} />
+                    <Line type="monotone" dataKey="predicted" name="Forecasted Max Temp" stroke="#38bdf8" strokeWidth={2} />
+                    <Line type="monotone" dataKey="observed" name="Actual Recorded Temp" stroke="#10b981" strokeWidth={2} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -347,7 +347,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300">
             <Database className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <div>
-              <strong>Awaiting Completed 24h Verification Window:</strong> {verifSummary?.note || 'Forecasts are archived in SQLite and automatically scored once their target calendar date completes.'}
+              <strong>Awaiting Completed 24h Window:</strong> {verifSummary?.note || 'Forecasts are saved and automatically checked against actual weather once the target day finishes.'}
             </div>
           </div>
         )}
@@ -360,7 +360,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
             <div className="flex items-center gap-2.5">
               <MapPin className="w-4 h-4 text-cyan-400" />
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                District Twin State Comparison — {selectedRow.district_name}
+                Live Sync State Comparison — {selectedRow.district_name}
               </h2>
               <DataFreshnessBadge freshness={selectedRow} />
             </div>
@@ -382,16 +382,16 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             {[
-              { title: '1. Model Predicted (Prior)', data: selectedRow.predicted_state, border: 'border-amber-500/30', color: 'text-amber-300' },
-              { title: '2. 24h-Aligned Observation', data: selectedRow.observed_state, border: 'border-cyan-500/30', color: 'text-cyan-300' },
-              { title: '3. EnKF Updated State (Analysis)', data: selectedRow.updated_state, border: 'border-emerald-500/40', color: 'text-emerald-300' },
+              { title: '1. Forecast Before Sync', data: selectedRow.predicted_state, border: 'border-amber-500/30', color: 'text-amber-300' },
+              { title: '2. Latest Recorded Weather', data: selectedRow.observed_state, border: 'border-cyan-500/30', color: 'text-cyan-300' },
+              { title: '3. Synced District State', data: selectedRow.updated_state, border: 'border-emerald-500/40', color: 'text-emerald-300' },
             ].map((col) => (
               <div key={col.title} className={`p-4 rounded-xl bg-slate-950/80 border ${col.border} space-y-2`}>
                 <div className={`font-bold ${col.color}`}>{col.title}</div>
                 <div className="grid grid-cols-2 gap-y-1.5 text-[11px]">
-                  <span className="text-slate-400">Tmax:</span>
+                  <span className="text-slate-400">Max Temp:</span>
                   <span className="text-white font-mono text-right">{col.data?.temperature_2m_max ?? '--'} °C</span>
-                  <span className="text-slate-400">Tmean (24h):</span>
+                  <span className="text-slate-400">24h Avg Temp:</span>
                   <span className="text-white font-mono text-right">{col.data?.temperature_2m_mean ?? '--'} °C</span>
                   <span className="text-slate-400">Rainfall:</span>
                   <span className="text-blue-300 font-mono text-right">{col.data?.precipitation_sum ?? '--'} mm</span>
@@ -411,7 +411,7 @@ export const DigitalTwinAssimilationPage = ({ activeDistrict, setActiveDistrict,
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-emerald-400" />
-            <span>Causal Backtest: Before vs After EnKF (1–7 Day Horizons)</span>
+            <span>Forecast Improvement After Live Sync (1–7 Days)</span>
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">

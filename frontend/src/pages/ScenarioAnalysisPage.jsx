@@ -129,13 +129,13 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/80 border border-amber-500/30 text-amber-400 text-xs font-semibold mb-1">
             <Sliders className="w-3.5 h-3.5" />
-            <span>SENSITIVITY & WHAT-IF SCENARIO SIMULATOR</span>
+            <span>WHAT-IF CLIMATE &amp; MITIGATION SIMULATOR</span>
           </div>
           <h1 className="text-2xl font-black text-white font-heading tracking-tight">
-            Climate Scenario Simulation — {currentDistrict.name}
+            What-If Climate Scenario Simulator — {currentDistrict.name}
           </h1>
           <p className="text-xs text-slate-400">
-            Coupled ST-GNN+LSTM sensitivity response to thermal, precipitation, and soil-moisture perturbations across all 33 districts.
+            Test how hotter temperatures, lower rainfall, or drier soil could affect heat, drought, and crop stress, or scroll below to simulate factory pollution controls.
           </p>
         </div>
 
@@ -163,8 +163,29 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
         )}
       </div>
 
+      {/* Quick Simulator Switcher (Prominent Interactive Access to Both Tools) */}
+      <div className="p-4 rounded-2xl bg-white border border-[#cbd5e1] shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-[#334155]">
+          <strong className="text-[#0f2942]">Two Interactive What-If Tools:</strong> Test district-wide weather shifts (Part 1) or factory emission &amp; green-belt cooling for Korba, Raigarh, Bhilai–Durg, and Raipur (Part 2).
+        </div>
+        <div className="inline-flex flex-wrap gap-1.5 text-xs font-semibold">
+          <a
+            href="#weather-whatif"
+            className="px-3 py-1.5 rounded-lg bg-[#0f2942] text-white hover:bg-[#1e3a5f] transition-colors"
+          >
+            1. Rainfall &amp; Heat What-If
+          </a>
+          <a
+            href="#industrial-mitigation"
+            className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-600 transition-colors"
+          >
+            2. Industrial &amp; City Mitigation
+          </a>
+        </div>
+      </div>
+
       {/* Presets & Sliders */}
-      <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-5">
+      <div id="weather-whatif" className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
             {RESEARCH_PRESETS.map((p) => (
@@ -199,7 +220,7 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
           {/* Temperature */}
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
             <div className="flex justify-between text-xs font-bold text-slate-300">
-              <span className="flex items-center gap-1.5"><Thermometer className="w-4 h-4 text-rose-400" /> Temp Shift (ΔT)</span>
+              <span className="flex items-center gap-1.5"><Thermometer className="w-4 h-4 text-rose-400" /> If Temperature Changes By</span>
               <span className="text-rose-400 font-mono">{tempDelta >= 0 ? `+${tempDelta}` : tempDelta}°C</span>
             </div>
             <input
@@ -212,7 +233,7 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
           {/* Rainfall */}
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
             <div className="flex justify-between text-xs font-bold text-slate-300">
-              <span className="flex items-center gap-1.5"><CloudRain className="w-4 h-4 text-cyan-400" /> Rain Shift (ΔP)</span>
+              <span className="flex items-center gap-1.5"><CloudRain className="w-4 h-4 text-cyan-400" /> If Rainfall Changes By</span>
               <span className="text-cyan-400 font-mono">{rainDelta >= 0 ? `+${rainDelta}` : rainDelta}%</span>
             </div>
             <input
@@ -225,7 +246,7 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
           {/* Soil Moisture */}
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
             <div className="flex justify-between text-xs font-bold text-slate-300">
-              <span className="flex items-center gap-1.5"><Droplets className="w-4 h-4 text-amber-400" /> Soil Moisture (ΔSM)</span>
+              <span className="flex items-center gap-1.5"><Droplets className="w-4 h-4 text-amber-400" /> If Soil Moisture Changes By</span>
               <span className="text-amber-400 font-mono">{soilDelta >= 0 ? `+${soilDelta}` : soilDelta}%</span>
             </div>
             <input
@@ -245,13 +266,13 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
           {plausibility.is_plausible === false ? <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" /> : <Info className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />}
           <div className="space-y-1">
             <div className="font-bold text-white">
-              {advData?.scientific_classification || 'Counterfactual ML Sensitivity Scenario'} {loading ? '• Computing...' : ''}
+              Scenario Simulation (Not an Official Forecast) {loading ? '• Updating...' : ''}
             </div>
             {plausibility.warnings?.length > 0 && (
               <div className="text-amber-300">{plausibility.warnings.join(' ')}</div>
             )}
             <div className="text-[11px] text-slate-400">
-              Statewide Mean ΔTmax: <strong className="text-white">{statewide.mean_delta_tmax_c ?? '--'}°C</strong> • Heat Risk Shift: <strong className="text-rose-300">{statewide.mean_heat_risk_change ?? '--'} pts</strong> • Drought Risk Shift: <strong className="text-amber-300">{statewide.mean_drought_risk_change ?? '--'} pts</strong> • High-Stress Districts: <strong className="text-white">{statewide.high_stress_districts_count ?? '--'}/33</strong>
+              Statewide Average Temp Shift: <strong className="text-white">{statewide.mean_delta_tmax_c ?? '--'}°C</strong> • Heat Risk Change: <strong className="text-rose-300">{statewide.mean_heat_risk_change ?? '--'} pts</strong> • Drought Risk Change: <strong className="text-amber-300">{statewide.mean_drought_risk_change ?? '--'} pts</strong> • High-Stress Districts: <strong className="text-white">{statewide.high_stress_districts_count ?? '--'}/33</strong>
             </div>
           </div>
         </div>
@@ -262,9 +283,9 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
         <div className="lg:col-span-5 grid grid-cols-1 gap-3">
           <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-400 flex items-center gap-1.5"><HeartPulse className="w-4 h-4 text-rose-400" /> Simulated Tmax ({currentDistrict.name})</span>
+              <span className="text-xs text-slate-400 flex items-center gap-1.5"><HeartPulse className="w-4 h-4 text-rose-400" /> Projected Max Temp ({currentDistrict.name})</span>
               <div className="text-2xl font-black text-white mt-1">{selAdv.simulated_tmax_c ?? simT}°C</div>
-              <span className="text-[11px] text-slate-400">Baseline: {selAdv.baseline_tmax_c ?? baseT}°C</span>
+              <span className="text-[11px] text-slate-400">Normal Baseline: {selAdv.baseline_tmax_c ?? baseT}°C</span>
             </div>
             <span className="font-mono text-sm font-bold text-rose-300">
               {selAdv.delta_tmax_c >= 0 ? `+${selAdv.delta_tmax_c}` : selAdv.delta_tmax_c}°C
@@ -273,16 +294,16 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
 
           <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-400 flex items-center gap-1.5"><Droplets className="w-4 h-4 text-amber-400" /> Drought Risk Variation</span>
+              <span className="text-xs text-slate-400 flex items-center gap-1.5"><Droplets className="w-4 h-4 text-amber-400" /> Projected Drought Risk</span>
               <div className="text-2xl font-black text-white mt-1">{selAdv.simulated_drought_risk ?? '--'}%</div>
-              <span className="text-[11px] text-slate-400">Baseline: {selAdv.baseline_drought_risk ?? '--'}%</span>
+              <span className="text-[11px] text-slate-400">Normal Baseline: {selAdv.baseline_drought_risk ?? '--'}%</span>
             </div>
-            <span className="font-mono text-sm font-bold text-amber-300">SM: {selAdv.simulated_sm ?? '--'}</span>
+            <span className="font-mono text-sm font-bold text-amber-300">Soil Moisture: {selAdv.simulated_sm ?? '--'}</span>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-400 flex items-center gap-1.5"><Sprout className="w-4 h-4 text-emerald-400" /> Agricultural Stress Delta</span>
+              <span className="text-xs text-slate-400 flex items-center gap-1.5"><Sprout className="w-4 h-4 text-emerald-400" /> Crop Stress Change</span>
               <div className="text-2xl font-black text-white mt-1">
                 {selAdv.ag_stress_delta >= 0 ? `+${selAdv.ag_stress_delta}` : selAdv.ag_stress_delta} pts
               </div>
@@ -292,7 +313,7 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
         </div>
 
         <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider">Baseline vs Sensitivity Outcome</h3>
+          <h3 className="text-sm font-bold text-white uppercase tracking-wider">Before vs. After Scenario Outcome</h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
@@ -313,18 +334,18 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
       {affectedList.length > 0 && (
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
           <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-            33-District Sensitivity Impact Ranking
+            Impact Across All 33 Districts (Before → After)
           </h3>
           <div className="overflow-x-auto max-h-80">
             <table className="w-full text-left text-xs">
               <thead className="text-[10px] uppercase text-slate-400 border-b border-slate-800">
                 <tr>
                   <th className="py-2 pr-3">District</th>
-                  <th className="py-2 pr-3">Base Tmax</th>
-                  <th className="py-2 pr-3">Sim Tmax</th>
+                  <th className="py-2 pr-3">Normal Max Temp</th>
+                  <th className="py-2 pr-3">Simulated Temp</th>
                   <th className="py-2 pr-3">Heat Risk</th>
                   <th className="py-2 pr-3">Drought Risk</th>
-                  <th className="py-2 pr-3">Ag Stress Δ</th>
+                  <th className="py-2 pr-3">Crop Stress Change</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-mono">
