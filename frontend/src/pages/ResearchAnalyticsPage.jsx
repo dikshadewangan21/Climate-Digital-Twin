@@ -28,6 +28,9 @@ import {
 } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { HistoricalEventReplay } from '../components/Research/HistoricalEventReplay';
+import { SeasonalDriftCard } from '../components/Research/SeasonalDriftCard';
+import { ResearchEvidenceExportButton } from '../components/Research/ResearchEvidenceExportButton';
 
 export const ResearchAnalyticsPage = () => {
   const [overview, setOverview] = useState(null);
@@ -97,17 +100,20 @@ export const ResearchAnalyticsPage = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12">
       {/* Header */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/60 to-cyan-950/60 border border-cyan-500/30 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
-          <BarChart3 className="w-3.5 h-3.5" />
-          <span>REPRODUCIBLE EXPERIMENTAL BENCHMARKS (CHRONOLOGICAL TEST: 2024–2026)</span>
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950/60 to-cyan-950/60 border border-cyan-500/30 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>REPRODUCIBLE EXPERIMENTAL BENCHMARKS (CHRONOLOGICAL TEST: 2024–2026)</span>
+          </div>
+          <h1 className="text-2xl font-black text-white font-heading">
+            Research Analytics, Ablations & Explainable AI
+          </h1>
+          <p className="text-xs text-slate-300">
+            {overview?.split_metadata?.protocol_note}
+          </p>
         </div>
-        <h1 className="text-2xl font-black text-white font-heading">
-          Research Analytics, Ablations & Explainable AI
-        </h1>
-        <p className="text-xs text-slate-300">
-          {overview?.split_metadata?.protocol_note}
-        </p>
+        <ResearchEvidenceExportButton />
       </div>
 
       {/* Experiment 1 Table */}
@@ -401,6 +407,10 @@ export const ResearchAnalyticsPage = () => {
           )}
         </div>
       )}
+
+      <SeasonalDriftCard />
+
+      <HistoricalEventReplay />
     </div>
   );
 };

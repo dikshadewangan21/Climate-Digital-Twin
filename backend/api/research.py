@@ -569,6 +569,23 @@ def verification_rainfall_regimes():
     }
 
 
+@router.get("/api/verification/drift")
+def verification_seasonal_drift(
+    mae_threshold_c: float = Query(2.5, ge=0.5, le=10.0),
+    rmse_threshold_c: float = Query(3.2, ge=0.5, le=15.0),
+    picp_min_pct: float = Query(70.0, ge=20.0, le=99.0),
+    rolling_days: int = Query(30, ge=7, le=365),
+):
+    """Return rolling and seasonal (DJF, MAM, JJAS, ON) forecast error & PICP drift monitoring."""
+    from services.forecast_verifier import get_seasonal_drift_monitor
+    return get_seasonal_drift_monitor(
+        mae_threshold_c=mae_threshold_c,
+        rmse_threshold_c=rmse_threshold_c,
+        picp_min_pct=picp_min_pct,
+        rolling_days=rolling_days,
+    )
+
+
 @router.get("/api/digital-twin/assimilation-eval")
 def digital_twin_assimilation_evaluation():
     """Return Experiment 4 causal historical EnKF backtesting results."""
@@ -858,4 +875,35 @@ def trigger_database_backup(keep_last: int = Query(5, ge=1, le=25)):
     """Execute non-blocking atomic SQLite `.backup()` snapshot with integrity check and retention pruning."""
     from services.db_maintenance import create_sqlite_backup
     return create_sqlite_backup(keep_last=keep_last)
+
+
+@router.get("/api/research/export-bundle")
+def export_research_bundle(
+    format: str = Query("json", pattern="^(json|csv|markdown)$"),
+):
+    """Export publication-ready research evidence tables, trends, vulnerability rankings & caveats."""
+    from fastapi.responses import JSONResponse, PlainTextResponse
+    from services.research_exporter import (
+        build_research_evidence_bundle,
+        render_bundle_csv,
+        render_bundle_markdown,
+    )
+
+    bundle = build_research_evidence_bundle()
+    if format == "csv":
+        return PlainTextResponse(
+            content=render_bundle_csv(bundle),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="climatetwin_research_bundle.csv"'},
+        )
+    if format == "markdown":
+        return PlainTextResponse(
+            content=render_bundle_markdown(bundle),
+            media_type="text/markdown",
+            headers={"Content-Disposition": 'attachment; filename="climatetwin_research_bundle.md"'},
+        )
+    return JSONResponse(
+        content=bundle,
+        headers={"Content-Disposition": 'attachment; filename="climatetwin_research_bundle.json"'},
+    )
 

@@ -650,6 +650,55 @@ export const getDistrictClimateTrends = async (districtId) => {
   }
 };
 
+export const getReplayEvents = async () => {
+  try {
+    const response = await apiClient.get('/api/replay/events', { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Extreme event replay catalog unavailable' };
+  }
+};
+
+export const getReplayEventDetail = async (eventId) => {
+  try {
+    const response = await apiClient.get(`/api/replay/event/${eventId}`, { timeout: 30000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Event replay trace unavailable' };
+  }
+};
+
+export const getVerificationDrift = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/api/verification/drift', { params, timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Seasonal drift monitor unavailable' };
+  }
+};
+
+export const downloadResearchExportBundle = async (format = 'markdown') => {
+  try {
+    const response = await apiClient.get('/api/research/export-bundle', {
+      params: { format },
+      responseType: 'blob',
+      timeout: 45000,
+    });
+    const ext = format === 'markdown' ? 'md' : format;
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `climatetwin_research_bundle.${ext}`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message || 'Research bundle download failed' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -685,6 +734,8 @@ export default {
   getVerificationSummary,
   getVerificationHistory,
   getVerificationRainfallRegimes,
+  getVerificationDrift,
+  downloadResearchExportBundle,
   getProvenanceQualitySummary,
   getMitigationHubs,
   simulateMitigation,
@@ -692,6 +743,8 @@ export default {
   getLogisticsCorridors,
   getClimateTrendsSummary,
   getDistrictClimateTrends,
+  getReplayEvents,
+  getReplayEventDetail,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,

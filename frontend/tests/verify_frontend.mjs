@@ -36,6 +36,12 @@ for (const fn of [
   'simulateMitigation',
   'getDynamicVulnerability',
   'getLogisticsCorridors',
+  'getClimateTrendsSummary',
+  'getDistrictClimateTrends',
+  'getReplayEvents',
+  'getReplayEventDetail',
+  'getVerificationDrift',
+  'downloadResearchExportBundle',
 ]) {
   assert.ok(apiSrc.includes(`export const ${fn}`), `api.js must export ${fn}`);
 }

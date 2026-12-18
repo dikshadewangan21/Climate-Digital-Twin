@@ -3,6 +3,7 @@ import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { getDistrictReport } from '../services/api';
 import { exportDistrictForecastCSV } from '../utils/exportUtils';
+import { ResearchEvidenceExportButton } from '../components/Research/ResearchEvidenceExportButton';
 import { 
   FileText, 
   Download, 
@@ -104,6 +105,11 @@ export const ReportsPage = ({ districts = [], activeDistrict, setActiveDistrict 
             <Printer className="w-4 h-4 text-cyan-400" />
             <span>Print / Save PDF</span>
           </button>
+        </div>
+
+        <div className="w-full pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-slate-400">Export IEEE/Springer manuscript tables (Benchmarks, Calibration, Trends, Vulnerability):</span>
+          <ResearchEvidenceExportButton />
         </div>
       </div>
 
