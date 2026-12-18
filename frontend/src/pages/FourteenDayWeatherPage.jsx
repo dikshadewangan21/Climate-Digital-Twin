@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { getDistrictWeatherDetail, getDistrictForecast } from '../services/api';
 import { 
   CalendarDays, 
@@ -137,6 +138,14 @@ export const FourteenDayWeatherPage = ({
           </div>
         </div>
       </div>
+
+      {weatherDetail && (
+        <FreshnessMetadataBar
+          freshness={weatherDetail}
+          updateFrequency="Hourly NWP + 15 min cache"
+          compact
+        />
+      )}
 
       {loading ? (
         <LoadingState message={`Loading 14-day weather timeline for ${currentDistrict.name}...`} />

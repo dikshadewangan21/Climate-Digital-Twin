@@ -472,6 +472,63 @@ export const getNexusExperiments = async () => {
   }
 };
 
+export const getDigitalTwinHistory = async (limit = 30) => {
+  try {
+    const response = await apiClient.get('/api/digital-twin/history', { params: { limit }, timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Digital Twin sync history unavailable' };
+  }
+};
+
+export const getSyncStatus = async () => {
+  try {
+    const response = await apiClient.get('/api/sync/status', { timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Sync status unavailable' };
+  }
+};
+
+export const triggerManualSync = async () => {
+  try {
+    const response = await apiClient.post('/api/sync/trigger', {}, { timeout: 60000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Manual sync failed' };
+  }
+};
+
+export const getProviderHealth = async (limit = 20) => {
+  try {
+    const response = await apiClient.get('/api/health/providers', { params: { limit }, timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Provider health unavailable' };
+  }
+};
+
+export const getVerificationSummary = async () => {
+  try {
+    const response = await apiClient.get('/api/verification/summary', { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Forecast verification summary unavailable' };
+  }
+};
+
+export const getVerificationHistory = async (limit = 100, districtId = null) => {
+  try {
+    const response = await apiClient.get('/api/verification/history', {
+      params: { limit, ...(districtId ? { district_id: districtId } : {}) },
+      timeout: 20000,
+    });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Forecast verification history unavailable' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -500,6 +557,12 @@ export default {
   getDigitalTwinState,
   runDigitalTwinAssimilation,
   getAssimilationEvaluation,
+  getDigitalTwinHistory,
+  getSyncStatus,
+  triggerManualSync,
+  getProviderHealth,
+  getVerificationSummary,
+  getVerificationHistory,
   getExtremeRiskEvents,
   runAdvancedScenario,
   getNexusOverview,

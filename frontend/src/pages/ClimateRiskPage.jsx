@@ -11,6 +11,7 @@ import {
 import { getExtremeRiskEvents } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { FreshnessMetadataBar, DataFreshnessBadge } from '../components/Common/DataFreshnessBadge';
 
 export const ClimateRiskPage = () => {
   const [riskData, setRiskData] = useState(null);
@@ -64,6 +65,31 @@ export const ClimateRiskPage = () => {
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Refresh</span>
         </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <FreshnessMetadataBar
+          freshness={riskData?.historical_benchmark_snapshot || {
+            source: 'Fused Research Archive (ERA5 + ERA5-Land + NASA POWER)',
+            data_type: 'historical_reanalysis',
+            observed_at: riskData?.data_freshness?.historical_snapshot_date || '2026-09-13',
+            is_live: false,
+          }}
+          status="HISTORICAL"
+          limitation="Table below shows static end-of-archive SPI/NDVI/IMD benchmark dated 2026-09-13 (not current live weather)."
+          compact
+        />
+        <FreshnessMetadataBar
+          freshness={riskData?.current_estimated_risk || {
+            source: 'Open-Meteo Live Weather + Persistent Soil Moisture',
+            data_type: 'periodic_data',
+            observed_at: riskData?.data_freshness?.live_risk_observed_at,
+            is_live: false,
+          }}
+          status="PERIODIC DATA"
+          limitation={`Live atmospheric screening across ${riskData?.current_estimated_risk?.live_districts ?? 0}/33 districts (top current hotspot: ${riskData?.current_estimated_risk?.district_risks?.[0]?.district_name || '--'} — score ${riskData?.current_estimated_risk?.district_risks?.[0]?.estimated_compound_risk_score ?? '--'}/100).`}
+          compact
+        />
       </div>
 
       {/* KPI Summary */}

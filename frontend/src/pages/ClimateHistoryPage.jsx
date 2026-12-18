@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../components/Common/Card';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { getClimateHistory, getClimateSummary } from '../services/api';
 import { 
   History, 
@@ -125,10 +126,20 @@ export const ClimateHistoryPage = ({
 
         {/* Historical Metadata Badge */}
         {historyData && (
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-800 text-xs text-slate-400 font-mono">
-            <span>Period: <strong className="text-slate-200">{historyData.start_date}</strong> to <strong className="text-slate-200">{historyData.end_date}</strong></span>
-            <span>•</span>
-            <span>Recorded Daily Observations: <strong className="text-emerald-400">{historyData.totalRows}</strong></span>
+          <div className="pt-2 border-t border-slate-800 space-y-2">
+            <FreshnessMetadataBar
+              freshness={{
+                source: historyData.source || 'Open-Meteo Archive API (ECMWF ERA5)',
+                data_type: 'historical_reanalysis',
+                observed_at: `${historyData.start_date} → ${historyData.end_date}`,
+                retrieved_at_utc: historyData.retrieved_at_utc,
+                is_live: false,
+                fallback_used: historyData.fallback_used,
+              }}
+              status="HISTORICAL"
+              limitation={`Daily archive rows: ${historyData.totalRows} • Reanalysis model: ${historyData.reanalysis_model || 'era5'}`}
+              compact
+            />
           </div>
         )}
       </div>

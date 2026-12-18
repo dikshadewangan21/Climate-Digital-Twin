@@ -12,6 +12,7 @@ Exposes verified endpoints under `/api/nexus/*` for:
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,8 @@ from nexus.agricultural_stress import compute_agricultural_stress_assessment
 from nexus.compound_nexus_risk import compute_compound_nexus_risk
 from nexus.industrial_vulnerability import compute_industrial_vulnerability
 from nexus.water_stress_nexus import compute_shared_water_stress
+from services.soil_moisture_service import get_latest_soil_moisture_map
+from weather_service import live_weather_all_33
 
 router = APIRouter(prefix="/api/nexus", tags=["Climate-Industry-Agriculture Nexus"])
 
@@ -40,12 +43,48 @@ class AdaptationScenarioRequest(BaseModel):
     reservoir_storage_factor: float = Field(default=1.0, ge=0.65, le=1.25)
 
 
+def _live_nexus_context() -> dict[str, Any]:
+    """Retrieve genuine current Open-Meteo + latest persisted soil moisture context per district."""
+    try:
+        batch = live_weather_all_33(past_days=1, forecast_days=1, include_hourly=False)
+    except Exception:
+        batch = {}
+    sm_map = get_latest_soil_moisture_map()
+    by_dist: dict[str, dict[str, Any]] = {}
+    live_n = 0
+    obs_at = None
+    for did, p in batch.items():
+        cur = p.get("current") or {}
+        is_live = bool(p.get("is_live", False)) and not bool(p.get("fallback_used", False))
+        if is_live:
+            live_n += 1
+            if obs_at is None:
+                obs_at = p.get("observed_at")
+        sm = sm_map.get(did)
+        by_dist[did] = {
+            "current_temp_c": cur.get("temperature_2m"),
+            "current_rain_mm": cur.get("precipitation"),
+            "observed_at": p.get("observed_at"),
+            "is_live": is_live,
+            "soil_moisture_0_to_7cm": sm.get("soil_moisture_0_to_7cm") if sm else None,
+            "soil_moisture_date": sm.get("observed_date") if sm else None,
+        }
+    return {
+        "live_districts": live_n,
+        "observed_at": obs_at,
+        "is_live": live_n > 0,
+        "source": "Open-Meteo Live Forecast API + Persistent Soil Moisture",
+        "by_district": by_dist,
+    }
+
+
 @router.get("/overview")
 async def get_nexus_overview() -> dict[str, Any]:
     ind = compute_industrial_vulnerability()
     ag = compute_agricultural_stress_assessment()
     wat = compute_shared_water_stress()
     cmp_risk = compute_compound_nexus_risk()
+    ctx = await asyncio.to_thread(_live_nexus_context)
     return {
         "title": "AI-Driven Multi-Sector Climate Digital Twin: Chhattisgarh Industry–Agriculture–Water Nexus",
         "coverage_districts": 33,
@@ -56,17 +95,57 @@ async def get_nexus_overview() -> dict[str, Any]:
         "top_compound_hotspot": cmp_risk["districts"][0] if cmp_risk["districts"] else None,
         "cgwb_2024": wat["cgwb_2024_groundwater"],
         "regime_comparison": wat["regime_comparison"],
+        "live_atmospheric_context": {
+            "live_districts": ctx["live_districts"],
+            "observed_at": ctx["observed_at"],
+            "is_live": ctx["is_live"],
+            "source": ctx["source"],
+        },
+        "module_freshness": {
+            "industrial": ind.get("data_freshness"),
+            "agricultural": ag.get("data_freshness"),
+            "water_stress": wat.get("data_freshness"),
+            "compound_risk": cmp_risk.get("data_freshness"),
+        },
     }
 
 
 @router.get("/industrial")
 async def get_industrial_vulnerability() -> dict[str, Any]:
-    return compute_industrial_vulnerability()
+    base = compute_industrial_vulnerability()
+    ctx = await asyncio.to_thread(_live_nexus_context)
+    facs = [
+        {**f, "live_weather_context": ctx["by_district"].get(f["district_id"])}
+        for f in base["facilities"]
+    ]
+    return {
+        **base,
+        "facilities": facs,
+        "live_weather_overlay": {
+            "is_live": ctx["is_live"],
+            "observed_at": ctx["observed_at"],
+            "note": "Live weather overlay shown separately from static capacity/H-E-S-AC vulnerability scores.",
+        },
+    }
 
 
 @router.get("/agricultural")
 async def get_agricultural_stress() -> dict[str, Any]:
-    return compute_agricultural_stress_assessment()
+    base = compute_agricultural_stress_assessment()
+    ctx = await asyncio.to_thread(_live_nexus_context)
+    dists = [
+        {**d, "live_weather_context": ctx["by_district"].get(d["district_id"])}
+        for d in base["districts"]
+    ]
+    return {
+        **base,
+        "districts": dists,
+        "live_weather_overlay": {
+            "is_live": ctx["is_live"],
+            "observed_at": ctx["observed_at"],
+            "note": "Current ambient temp/rainfall/soil moisture shown alongside Kharif baseline.",
+        },
+    }
 
 
 @router.get("/water-stress")
@@ -76,7 +155,20 @@ async def get_water_stress() -> dict[str, Any]:
 
 @router.get("/compound-risk")
 async def get_compound_nexus_risk() -> dict[str, Any]:
-    return compute_compound_nexus_risk()
+    base = compute_compound_nexus_risk()
+    ctx = await asyncio.to_thread(_live_nexus_context)
+    dists = [
+        {**d, "live_weather_context": ctx["by_district"].get(d["district_id"])}
+        for d in base["districts"]
+    ]
+    return {
+        **base,
+        "districts": dists,
+        "live_weather_overlay": {
+            "is_live": ctx["is_live"],
+            "observed_at": ctx["observed_at"],
+        },
+    }
 
 
 @router.post("/adaptation/simulate")

@@ -17,7 +17,7 @@ def district_weather(district_id: str):
         data = live_weather(district["lat"], district["lon"], past_days=7, forecast_days=8)
     except Exception as exc:
         raise HTTPException(502, f"Weather provider unavailable: {exc}")
-    return {"source": "Open-Meteo Forecast API", "location": district, **data}
+    return {"location": district, **data}
 
 @router.get("/point")
 def point_weather(
@@ -28,4 +28,4 @@ def point_weather(
         data = live_weather(latitude, longitude, past_days=7, forecast_days=8)
     except Exception as exc:
         raise HTTPException(502, f"Weather provider unavailable: {exc}")
-    return {"source": "Open-Meteo Forecast API", "latitude": latitude, "longitude": longitude, **data}
+    return {"latitude": latitude, "longitude": longitude, **data}

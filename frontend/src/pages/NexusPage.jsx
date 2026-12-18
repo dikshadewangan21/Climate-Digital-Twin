@@ -34,6 +34,7 @@ import {
 } from '../services/api';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 
 const TABS = [
   { id: 'industrial', label: 'Industrial Explorer', icon: Factory },
@@ -136,6 +137,22 @@ export const NexusPage = () => {
             </p>
           </div>
         </div>
+
+        <FreshnessMetadataBar
+          freshness={
+            subTab === 'industrial' ? industrial?.data_freshness :
+            subTab === 'agricultural' ? agricultural?.data_freshness :
+            subTab === 'water' ? waterStress?.data_freshness :
+            subTab === 'compound' ? compoundRisk?.data_freshness :
+            simResult?.data_freshness
+          }
+          status={
+            subTab === 'adaptation' ? 'SIMULATED' :
+            subTab === 'water' ? 'PERIODIC DATA' :
+            subTab === 'agricultural' ? 'PERIODIC DATA' : 'HISTORICAL'
+          }
+          compact
+        />
 
         {/* Sub-navigation pills */}
         <div className="flex flex-wrap gap-2 pt-2">

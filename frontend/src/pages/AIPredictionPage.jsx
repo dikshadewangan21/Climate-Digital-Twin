@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import {
   getNextDayAIPrediction,
   getModelMetrics,
@@ -115,6 +116,19 @@ export const AIPredictionPage = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+      <FreshnessMetadataBar
+        freshness={probForecast?.data_freshness || {
+          source: probForecast?.data_source || aiData?.source || 'ST-GNN + LSTM Quantile Forecaster',
+          data_type: 'forecast',
+          observed_at: probForecast?.observed_at,
+          retrieved_at_utc: probForecast?.retrieved_at_utc,
+          soil_moisture_date: probForecast?.soil_moisture_observed_date,
+          fallback_used: probForecast?.fallback_used,
+        }}
+        status="FORECAST"
+        updateFrequency="On-demand + 30 min sync"
+        compact
+      />
       {/* AI Header Banner */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-cyan-950/80 via-slate-900 to-blue-950/70 border border-cyan-500/30 space-y-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">

@@ -45,7 +45,22 @@ from training.chronological_pipeline import (
     TARGETS,
 )
 from uncertainty.conformal import apply_conformal_adjustments
-from weather_service import live_weather
+from weather_service import live_weather_all_33
+from services.forecast_verifier import (
+    get_verification_history,
+    get_verification_summary,
+    save_forecasts_to_db,
+)
+from services.soil_moisture_service import get_latest_soil_moisture_map
+from services.sync_scheduler import (
+    build_aligned_33_window,
+    execute_sync_cycle,
+    get_persistent_twin_history,
+    get_provider_health_summary,
+    get_sync_status,
+    get_twin_manager,
+    load_persisted_twin_state,
+)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = BASE_DIR.parent
@@ -60,14 +75,10 @@ router = APIRouter(tags=["research & digital twin"])
 # ─────────────────────────────────────────────────────────────────────────────
 
 _CACHE: dict[str, Any] = {}
-_TWIN_MANAGER: DigitalTwinManager | None = None
 
 
 def _get_twin_manager() -> DigitalTwinManager:
-    global _TWIN_MANAGER
-    if _TWIN_MANAGER is None:
-        _TWIN_MANAGER = DigitalTwinManager(cutoff_km=180.0, n_members=32)
-    return _TWIN_MANAGER
+    return get_twin_manager()
 
 
 def _load_master_results() -> dict[str, Any]:
@@ -162,123 +173,14 @@ def _get_risk_engine() -> RegionalClimatologyRiskEngine:
     return _CACHE["risk_engine"]
 
 
+def _build_latest_33_window_with_meta(use_live_overlay: bool = True) -> dict[str, Any]:
+    return build_aligned_33_window(use_live_overlay=use_live_overlay)
+
+
 def _build_latest_33_window(use_live_overlay: bool = True) -> tuple[np.ndarray, np.ndarray, list[str], str]:
-    """
-    Build the latest (33, 7, 16) raw feature cube across all 33 districts.
-    Uses the fused historical archive tail overlaid with live Open-Meteo current/past-7d
-    observations when available, recording the retrieval timestamp cleanly.
-    """
-    df = _load_fused_df()
-    graph = build_district_graph()
-    district_ids = graph["district_ids"]
-
-    # Extract last 7 days from fused dataset per district as guaranteed clean baseline
-    sub = df.sort_values(["district_id", "date"]).groupby("district_id").tail(SEQ_LEN)
-    d_map = {did: i for i, did in enumerate(district_ids)}
-    X_raw = np.zeros((len(district_ids), SEQ_LEN, len(DYN_FEATURES)), dtype=np.float32)
-    last_dates = []
-    for did, g in sub.groupby("district_id"):
-        if did not in d_map:
-            continue
-        vals = g[DYN_FEATURES].values.astype(np.float32)
-        if len(vals) < SEQ_LEN:
-            pad = np.repeat(vals[:1], SEQ_LEN - len(vals), axis=0)
-            vals = np.vstack([pad, vals])
-        X_raw[d_map[did]] = vals[-SEQ_LEN:]
-        last_dates.append(str(g["date"].iloc[-1]))
-
-    # Latest day observations (for EnKF assimilation comparison)
-    obs_latest = np.full((len(district_ids), len(TARGETS)), np.nan, dtype=np.float32)
-    data_source_label = "Fused ERA5 + ERA5-Land + NASA POWER tail"
-    retrieved_at = datetime.now(timezone.utc).isoformat()
-
-    if use_live_overlay:
-        try:
-            # Query live weather for representative anchor districts or all 33 concurrently
-            from concurrent.futures import ThreadPoolExecutor
-
-            def _fetch(d: dict[str, Any]):
-                try:
-                    return d["id"], live_weather(d["lat"], d["lon"], past_days=7, forecast_days=1)
-                except Exception:
-                    return d["id"], None
-
-            with ThreadPoolExecutor(max_workers=8) as ex:
-                live_results = list(ex.map(_fetch, DISTRICTS))
-
-            any_live = False
-            for did, payload in live_results:
-                if not payload or "daily" not in payload:
-                    continue
-                daily = payload["daily"]
-                times = daily.get("time", [])
-                if len(times) >= 7:
-                    any_live = True
-                    idx = d_map[did]
-                    # Overlay atmospheric fields for last 7 days while retaining ERA5-Land soil moisture tail
-                    for k in range(SEQ_LEN):
-                        pos = len(times) - SEQ_LEN + k
-                        tmean = daily.get("temperature_2m_mean", [])[pos]
-                        tmax = daily.get("temperature_2m_max", [])[pos]
-                        tmin = daily.get("temperature_2m_min", [])[pos]
-                        rain = daily.get("precipitation_sum", [])[pos]
-                        rh = daily.get("relative_humidity_2m_mean", [])[pos]
-                        wind = daily.get("wind_speed_10m_mean", [])[pos]
-                        pres = daily.get("surface_pressure_mean", [])[pos]
-                        cld = daily.get("cloud_cover_mean", [])[pos]
-                        rad = daily.get("shortwave_radiation_sum", [])[pos]
-                        et0 = daily.get("et0_fao_evapotranspiration", [])[pos]
-                        if tmean is not None:
-                            X_raw[idx, k, 0] = float(tmean)
-                        if tmax is not None:
-                            X_raw[idx, k, 1] = float(tmax)
-                        if tmin is not None:
-                            X_raw[idx, k, 2] = float(tmin)
-                        if rain is not None:
-                            X_raw[idx, k, 3] = float(rain)
-                        if rh is not None:
-                            X_raw[idx, k, 4] = float(rh)
-                        if wind is not None:
-                            X_raw[idx, k, 5] = float(wind)
-                        if pres is not None:
-                            X_raw[idx, k, 6] = float(pres)
-                        if cld is not None:
-                            X_raw[idx, k, 7] = float(cld)
-                        if rad is not None:
-                            X_raw[idx, k, 8] = float(rad)
-                        if et0 is not None:
-                            X_raw[idx, k, 9] = float(et0)
-                        doy = pd.Timestamp(times[pos]).dayofyear
-                        X_raw[idx, k, 14] = float(np.sin(2.0 * np.pi * doy / 365.25))
-                        X_raw[idx, k, 15] = float(np.cos(2.0 * np.pi * doy / 365.25))
-
-                    cur = payload.get("current", {})
-                    # Populate today's observation vector [Tmax, Tmin, Tmean, Rain, RH, Wind, SM]
-                    obs_latest[idx, 0] = float(daily["temperature_2m_max"][-1] or X_raw[idx, -1, 1])
-                    obs_latest[idx, 1] = float(daily["temperature_2m_min"][-1] or X_raw[idx, -1, 2])
-                    obs_latest[idx, 2] = float(cur.get("temperature_2m") or X_raw[idx, -1, 0])
-                    obs_latest[idx, 3] = float(cur.get("precipitation") or X_raw[idx, -1, 3])
-                    obs_latest[idx, 4] = float(cur.get("relative_humidity_2m") or X_raw[idx, -1, 4])
-                    obs_latest[idx, 5] = float(cur.get("wind_speed_10m") or X_raw[idx, -1, 5])
-                    obs_latest[idx, 6] = float(X_raw[idx, -1, 10])  # soil moisture proxy from ERA5-Land tail
-
-            if any_live:
-                data_source_label = f"Open-Meteo Live Feed + ERA5-Land Soil Baseline ({retrieved_at})"
-        except Exception:
-            pass
-
-    if np.isnan(obs_latest).all():
-        # Offline fallback: use latest fused observation row cleanly
-        for i in range(len(district_ids)):
-            obs_latest[i, 0] = X_raw[i, -1, 1]
-            obs_latest[i, 1] = X_raw[i, -1, 2]
-            obs_latest[i, 2] = X_raw[i, -1, 0]
-            obs_latest[i, 3] = X_raw[i, -1, 3]
-            obs_latest[i, 4] = X_raw[i, -1, 4]
-            obs_latest[i, 5] = X_raw[i, -1, 5]
-            obs_latest[i, 6] = X_raw[i, -1, 10]
-
-    return X_raw, obs_latest, district_ids, data_source_label
+    """Backward-compatible wrapper returning `(X_raw, obs_latest, district_ids, data_source)`."""
+    res = build_aligned_33_window(use_live_overlay=use_live_overlay)
+    return res["X_raw_33"], res["obs_latest"], res["district_ids"], res["data_source"]
 
 
 def _run_stgnn_quantiles(bundle: dict[str, Any], X_raw_33: np.ndarray) -> np.ndarray:
@@ -416,11 +318,15 @@ def research_probabilistic_forecast(
 ):
     """
     Generate probabilistic 1, 3, 5, 7-day forecast with CQR-calibrated P10/P50/P90
-    intervals and IMD heatwave probability.
+    intervals, IMD heatwave probability, and automatic verification archival.
     """
     meta = get_district_by_id(district)
     bundle = _load_research_models()
-    X_raw_33, _, district_ids, src = _build_latest_33_window(use_live_overlay=True)
+    win = _build_latest_33_window_with_meta(use_live_overlay=True)
+    X_raw_33 = win["X_raw_33"]
+    district_ids = win["district_ids"]
+    src = win["data_source"]
+    dfresh = win["district_freshness"].get(meta["id"], {})
     d_idx = district_ids.index(meta["id"])
 
     q_cal = _run_stgnn_quantiles(bundle, X_raw_33)  # (33, 4, 7, 3)
@@ -459,9 +365,10 @@ def research_probabilistic_forecast(
 
     elev = float(DEFAULT_ELEVATIONS_M.get(meta["id"], 320.0))
     hw_thresh = 30.0 if elev >= 500.0 else 40.0
-    today = datetime.now().date()
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
 
     horizons_out = []
+    archive_rows = []
     for h_i, h_d in enumerate(HORIZONS):
         fdate = (today + timedelta(days=h_d)).isoformat()
         tmax_q = q_dist[h_i, idx_tmax]
@@ -510,12 +417,47 @@ def research_probabilistic_forecast(
             "heatwave_threshold_c": hw_thresh,
             "heatwave_probability": hw_prob,
         })
+        archive_rows.append({
+            "horizon_days": h_d,
+            "target_date": fdate,
+            "tmax_c": pt_tmax,
+            "tmin_c": pt_tmin,
+            "tmean_c": pt_tmean,
+            "rainfall_mm": pt_rain,
+            "uncertainty": {
+                "tmax": {"p10": float(tmax_q[0]), "p50": pt_tmax, "p90": float(tmax_q[2])},
+                "rainfall": {"p10": float(rain_q[0]), "p50": pt_rain, "p90": float(rain_q[2])},
+            },
+        })
+
+    try:
+        save_forecasts_to_db(meta["id"], archive_rows, model_name=model)
+    except Exception:
+        pass
 
     return {
         "district": meta,
         "model_selected": model,
         "uncertainty_method": "Conformalized Quantile Regression (80% P10-P90 interval)",
         "data_source": src,
+        "data_type": "forecast",
+        "observed_at": dfresh.get("observed_at") or win.get("hist_tail_date"),
+        "retrieved_at_utc": dfresh.get("retrieved_at_utc") or datetime.now(timezone.utc).isoformat(),
+        "is_live": False,
+        "is_stale": bool(dfresh.get("is_stale", win["live_count"] == 0)),
+        "fallback_used": bool(dfresh.get("fallback_used", win["live_count"] == 0)),
+        "soil_moisture_observed_date": dfresh.get("soil_moisture_date"),
+        "soil_moisture_source": dfresh.get("soil_moisture_source"),
+        "data_freshness": {
+            "source": src,
+            "data_type": "forecast",
+            "input_is_live": bool(dfresh.get("is_live", False)),
+            "observed_at": dfresh.get("observed_at") or win.get("hist_tail_date"),
+            "retrieved_at_utc": dfresh.get("retrieved_at_utc"),
+            "fallback_used": bool(dfresh.get("fallback_used", win["live_count"] == 0)),
+            "soil_moisture_date": dfresh.get("soil_moisture_date"),
+            "soil_moisture_source": dfresh.get("soil_moisture_source"),
+        },
         "horizons": horizons_out,
     }
 
@@ -526,64 +468,83 @@ def research_probabilistic_forecast(
 
 @router.get("/api/digital-twin/state")
 def get_digital_twin_state():
-    """Return current Digital Twin state across 33 districts (runs initial EnKF sync if needed)."""
+    """Return persisted or live Digital Twin state across all 33 districts plus scheduler telemetry."""
     mgr = _get_twin_manager()
+    persisted = load_persisted_twin_state()
+    if persisted is not None:
+        persisted["sync_status"] = get_sync_status()
+        persisted["provider_health"] = get_provider_health_summary(limit=10)
+        return persisted
     if mgr.last_state is None:
         return assimilate_digital_twin_state()
     payload = {k: v for k, v in mgr.last_state.items() if k != "_raw_analysis"}
     payload["sync_history"] = mgr.sync_history
+    payload["sync_status"] = get_sync_status()
+    payload["provider_health"] = get_provider_health_summary(limit=10)
     return payload
 
 
 @router.post("/api/digital-twin/assimilate")
 def assimilate_digital_twin_state():
     """
-    Execute a live Digital Twin EnKF assimilation step:
-      1. Generate ST-GNN+LSTM predicted background state & spread
-      2. Receive live Open-Meteo observations across 33 districts
-      3. Run Localized EnKF state correction
-      4. Generate revised 1, 3, 5, 7-day forecast for Raipur & statewide diagnostics
+    Execute a synchronized Digital Twin EnKF assimilation cycle using validated
+    24h-aligned observations, fresh soil moisture, and persistent SQLite storage.
     """
-    bundle = _load_research_models()
-    mgr = _get_twin_manager()
-    X_raw_33, obs_latest, district_ids, src = _build_latest_33_window(use_live_overlay=True)
+    res = execute_sync_cycle(trigger="manual", force_refresh=True, refresh_soil=True)
+    if res.get("status") == "skipped_locked":
+        persisted = load_persisted_twin_state() or {}
+        persisted["sync_lock_notice"] = res.get("message")
+        persisted["sync_status"] = get_sync_status()
+        return persisted
+    res["sync_status"] = get_sync_status()
+    res["provider_health"] = get_provider_health_summary(limit=10)
+    return res
 
-    # Prior forecast from day t-1 window (shift window back 1 step for genuine background vs live obs)
-    X_bg_win = X_raw_33.copy()
-    X_bg_win[:, 1:, :] = X_raw_33[:, :-1, :]
-    q_prior = _run_stgnn_quantiles(bundle, X_bg_win)  # (33, 4, 7, 3)
-    pred_state = q_prior[:, 0, :, 1]  # 1-day ahead P50 -> (33, 7)
-    pred_spread = np.maximum(0.05, (q_prior[:, 0, :, 2] - q_prior[:, 0, :, 0]) / 2.563)
 
-    snapshot = mgr.step_assimilate(
-        predicted_state=pred_state,
-        predicted_spread=pred_spread,
-        observed_state=obs_latest,
-    )
+@router.get("/api/digital-twin/history")
+def digital_twin_sync_history(limit: int = Query(30, ge=1, le=200)):
+    """Persistent Digital Twin synchronization & assimilation telemetry history."""
+    return {
+        "history": get_persistent_twin_history(limit=limit),
+        "sync_status": get_sync_status(),
+    }
 
-    # Inject updated analysis state into latest day and produce revised forecast
-    X_revised = X_raw_33.copy()
-    ana_state = snapshot["_raw_analysis"]  # (33, 7)
-    target_to_feat = [DYN_FEATURES.index(t) for t in TARGETS]
-    for j_t, f_idx in enumerate(target_to_feat):
-        X_revised[:, -1, f_idx] = ana_state[:, j_t]
 
-    q_revised = _run_stgnn_quantiles(bundle, X_revised)
-    raipur_idx = district_ids.index("raipur")
-    revised_raipur = [
-        {
-            "horizon_days": h_d,
-            "tmax_p50_c": round(float(q_revised[raipur_idx, h_i, TARGETS.index("temperature_2m_max"), 1]), 2),
-            "rain_p50_mm": round(float(q_revised[raipur_idx, h_i, PRECIP_TARGET_IDX, 1]), 2),
-        }
-        for h_i, h_d in enumerate(HORIZONS)
-    ]
+@router.get("/api/sync/status")
+def sync_scheduler_status():
+    """Return autonomous Digital Twin background scheduler health, interval, and last/next run."""
+    return get_sync_status()
 
-    out = {k: v for k, v in snapshot.items() if k != "_raw_analysis"}
-    out["data_source"] = src
-    out["sync_history"] = mgr.sync_history
-    out["revised_forecast_sample_raipur"] = revised_raipur
-    return out
+
+@router.post("/api/sync/trigger")
+def trigger_manual_sync():
+    """Manually trigger full 33-district weather + soil moisture + EnKF + forecast verification sync."""
+    res = execute_sync_cycle(trigger="manual", force_refresh=True, refresh_soil=True)
+    return {
+        **res,
+        "sync_status": get_sync_status(),
+    }
+
+
+@router.get("/api/health/providers")
+def provider_health_telemetry(limit: int = Query(30, ge=1, le=100)):
+    """Inspect real external weather/reanalysis provider latency, HTTP codes, and recent failures."""
+    return get_provider_health_summary(limit=limit)
+
+
+@router.get("/api/verification/summary")
+def forecast_verification_summary():
+    """Return realized 24-hour forecast accuracy metrics across horizons, districts, seasons & extremes."""
+    return get_verification_summary()
+
+
+@router.get("/api/verification/history")
+def forecast_verification_history(
+    limit: int = Query(100, ge=1, le=500),
+    district_id: Optional[str] = Query(None),
+):
+    """Return individual verified predicted-vs-observed daily forecast records."""
+    return get_verification_history(limit=limit, district_id=district_id)
 
 
 @router.get("/api/digital-twin/assimilation-eval")
@@ -604,16 +565,13 @@ def digital_twin_assimilation_evaluation():
 @router.get("/api/risk/extreme-events")
 def scientific_extreme_events():
     """
-    Evaluate current/latest regional state across all 33 districts using:
-      - IMD regional heatwave criteria (Plains >=40C & +4.5C / Hills >=30C & +4.5C)
-      - SPI-30 & SPI-90 meteorological drought
-      - Soil-moisture + root-zone/NDVI agricultural drought
-      - Compound Heat-Drought Risk Index
-      - Historical test-split detection metrics (Precision, Recall, F1, CSI, POD, FAR)
+    Clearly separates:
+      1. `historical_benchmark_snapshot`: Static fused-dataset baseline ending 2026-09-13 (SPI/NDVI/IMD metrics)
+      2. `current_estimated_risk`: Live-updated district hazard screening from Open-Meteo + persisted soil moisture
+    Backward-compatible top-level `district_risks` preserves existing UI & schema.
     """
     df = _load_fused_df()
     eng = _get_risk_engine()
-    # Evaluate last 120 days per district so 30d/90d rolling SPI are exact
     tail_df = df.sort_values(["district_id", "date"]).groupby("district_id").tail(120)
     evaluated = eng.evaluate_dataframe(tail_df)
     latest = evaluated.sort_values("date").groupby("district_id").tail(1)
@@ -624,6 +582,7 @@ def scientific_extreme_events():
     idx_tmax = TARGETS.index("temperature_2m_max")
 
     district_risks = []
+    hist_ref_dates = []
     for _, r in latest.iterrows():
         did = str(r["district_id"])
         meta = get_district_by_id(did)
@@ -641,14 +600,15 @@ def scientific_extreme_events():
             if rain_val >= 35.0
             else "None"
         )
-
+        ref_dt = str(r["date"])
+        hist_ref_dates.append(ref_dt)
         district_risks.append({
             "district_id": did,
             "district_name": meta["name"],
             "lat": meta["lat"],
             "lon": meta["lon"],
             "elevation_m": elev,
-            "reference_date": str(r["date"]),
+            "reference_date": ref_dt,
             "tmax_c": round(float(r["temperature_2m_max"]), 2),
             "tmax_normal_c": float(r["tmax_normal_c"]),
             "tmax_anomaly_c": float(r["tmax_anomaly_c"]),
@@ -666,14 +626,85 @@ def scientific_extreme_events():
             "heavy_precipitation_advisory": heavy_rain_advisory,
         })
 
+    # Compute genuine current-date risk estimate from live weather + persisted soil moisture
+    batch = live_weather_all_33(past_days=14, forecast_days=3, include_hourly=False)
+    sm_map = get_latest_soil_moisture_map()
+    current_risks = []
+    live_n = 0
+    latest_obs_at = None
+    for d in DISTRICTS:
+        did = d["id"]
+        elev = float(DEFAULT_ELEVATIONS_M.get(did, 320.0))
+        hw_thresh = 30.0 if elev >= 500.0 else 40.0
+        payload = batch.get(did) or {}
+        is_live = bool(payload.get("is_live", False)) and not bool(payload.get("fallback_used", False))
+        if is_live:
+            live_n += 1
+            if latest_obs_at is None:
+                latest_obs_at = payload.get("observed_at")
+        cur = payload.get("current") or {}
+        daily = payload.get("daily") or {}
+        tmax_now = float((daily.get("temperature_2m_max") or [cur.get("temperature_2m") or 0])[-1] or 0)
+        rain_14d = [float(x or 0.0) for x in (daily.get("precipitation_sum") or [])]
+        rain_today = float(rain_14d[-1]) if rain_14d else 0.0
+        sm_rec = sm_map.get(did)
+        sm_val = float(sm_rec["soil_moisture_0_to_7cm"]) if sm_rec else None
+
+        hw_active = tmax_now >= hw_thresh
+        dry_stress = 35.0 if (sm_val is not None and sm_val < 0.16) else (20.0 if (sm_val is not None and sm_val < 0.22) else 5.0)
+        heat_stress = max(0.0, min(60.0, (tmax_now - (hw_thresh - 10.0)) * 3.5))
+        est_score = round(min(100.0, heat_stress + dry_stress), 1)
+        est_tier = "Severe" if est_score >= 65 else ("High" if est_score >= 45 else ("Moderate" if est_score >= 25 else "Low"))
+
+        current_risks.append({
+            "district_id": did,
+            "district_name": d["name"],
+            "is_live_input": is_live,
+            "observed_at": payload.get("observed_at"),
+            "current_tmax_c": round(tmax_now, 2) if payload else None,
+            "recent_rainfall_mm": round(rain_today, 2) if payload else None,
+            "soil_moisture_0_to_7cm": round(sm_val, 4) if sm_val is not None else None,
+            "soil_moisture_date": sm_rec.get("observed_date") if sm_rec else None,
+            "soil_moisture_source": sm_rec.get("provider") if sm_rec else None,
+            "imd_heatwave_threshold_exceeded": hw_active,
+            "estimated_compound_risk_score": est_score,
+            "estimated_risk_tier": est_tier,
+        })
+
     master = _load_master_results()
+    hist_snapshot_date = max(hist_ref_dates) if hist_ref_dates else "2026-09-13"
+    sorted_hist = sorted(district_risks, key=lambda x: x["compound_risk_score"], reverse=True)
+    sorted_curr = sorted(current_risks, key=lambda x: x["estimated_compound_risk_score"], reverse=True)
+
     return {
         "methodology_note": (
             "Heatwave follows IMD regional elevation criteria; meteorological drought uses empirical SPI-30/90 "
             "fit on 2016–2022 training climatology; agricultural drought blends ERA5-Land 0–28 cm soil moisture "
             "and satellite root-zone/NDVI anomalies. Heavy rainfall flags are precipitation advisories only."
         ),
-        "district_risks": sorted(district_risks, key=lambda x: x["compound_risk_score"], reverse=True),
+        "historical_benchmark_snapshot": {
+            "data_type": "historical_reanalysis",
+            "source": "Fused Research Archive (ERA5 + ERA5-Land + NASA POWER)",
+            "reference_date": hist_snapshot_date,
+            "is_live": False,
+            "note": f"Static end-of-archive snapshot dated {hist_snapshot_date}; NOT current conditions.",
+            "district_risks": sorted_hist,
+        },
+        "current_estimated_risk": {
+            "data_type": "estimated_from_live_and_periodic",
+            "source": "Open-Meteo Live Weather + Persistent ERA5-Land / IFS Soil Moisture",
+            "observed_at": latest_obs_at,
+            "live_districts": live_n,
+            "is_live": live_n > 0,
+            "note": "Real-time hazard screening derived from live atmospheric observations and latest available soil moisture.",
+            "district_risks": sorted_curr,
+        },
+        "data_freshness": {
+            "historical_snapshot_date": hist_snapshot_date,
+            "live_risk_observed_at": latest_obs_at,
+            "live_districts": live_n,
+        },
+        "district_risks": sorted_hist,
         "historical_verification": master["exp5_extreme_events"],
     }
 
@@ -764,6 +795,16 @@ def advanced_scenario_simulation(req: AdvancedScenarioRequest):
     return {
         "scenario_label": preset_label,
         "scientific_classification": "Counterfactual ML Sensitivity Scenario (non-causal statistical response)",
+        "data_type": "simulated",
+        "is_live": False,
+        "baseline_reference_date": "2026-09-13",
+        "data_freshness": {
+            "source": src,
+            "data_type": "simulated",
+            "baseline_reference_date": "2026-09-13",
+            "is_live": False,
+            "note": "Counterfactual ML perturbation sensitivity anchored to fused 2026-09-13 window.",
+        },
         "inputs": {
             "temp_delta_c": t_delta,
             "rain_delta_pct": r_delta,

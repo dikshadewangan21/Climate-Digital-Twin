@@ -34,7 +34,7 @@ from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
 
 from data_locations import DISTRICTS, BY_ID, get_district_by_id
-from weather_service import live_weather, _dataset_fallback
+from weather_service import live_weather, live_weather_all_33, _dataset_fallback
 from ai.model import ClimateLSTM
 
 # ──────────────────────────────────────────────────────────────
@@ -101,17 +101,11 @@ def _load_v2():
 # Helper: fetch live weather and extract latest day's values
 # ──────────────────────────────────────────────────────────────
 
-def _get_live_district(district: dict) -> dict[str, Any]:
-    """Fetch Open-Meteo current + recent weather for a district."""
-    try:
-        payload = live_weather(district["lat"], district["lon"], past_days=1, forecast_days=1)
-    except Exception as exc:
-        raise HTTPException(502, f"Open-Meteo unavailable: {exc}")
-
+def _extract_live_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    """Normalize an Open-Meteo or historical-fallback payload while preserving freshness provenance."""
     current = payload.get("current", {})
     daily = payload.get("daily", {})
 
-    # Primary values from current observation
     temp_c = float(current.get("temperature_2m") or 0.0)
     rain_mm = float(current.get("precipitation") or 0.0)
     humidity = int(current.get("relative_humidity_2m") or 65)
@@ -119,7 +113,6 @@ def _get_live_district(district: dict) -> dict[str, Any]:
     pressure = float(current.get("pressure_msl") or 1010.0)
     cloud_cover = int(current.get("cloud_cover") or 40)
 
-    # Fall back to daily mean if current is zero/absent
     if temp_c == 0.0 and daily.get("temperature_2m_mean"):
         temp_c = float(daily["temperature_2m_mean"][-1] or 0.0)
     if rain_mm == 0.0 and daily.get("precipitation_sum"):
@@ -133,7 +126,28 @@ def _get_live_district(district: dict) -> dict[str, Any]:
         "pressure": round(pressure, 1),
         "cloud_cover": cloud_cover,
         "daily": daily,
+        "freshness": {
+            "source": payload.get("source", "Open-Meteo Forecast API"),
+            "data_type": payload.get("data_type", "live_observation"),
+            "observed_at": payload.get("observed_at"),
+            "retrieved_at_utc": payload.get("retrieved_at_utc"),
+            "valid_time": payload.get("valid_time"),
+            "is_live": bool(payload.get("is_live", False)),
+            "is_stale": bool(payload.get("is_stale", True)),
+            "fallback_used": bool(payload.get("fallback_used", False)),
+            "data_age_minutes": payload.get("data_age_minutes"),
+            "status": payload.get("status", "unknown"),
+        },
     }
+
+
+def _get_live_district(district: dict) -> dict[str, Any]:
+    """Fetch Open-Meteo current + recent weather for a district."""
+    try:
+        payload = live_weather(district["lat"], district["lon"], past_days=1, forecast_days=1)
+    except Exception as exc:
+        raise HTTPException(502, f"Open-Meteo unavailable: {exc}")
+    return _extract_live_summary(payload)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -361,13 +375,36 @@ def _district_record(meta: dict, live: dict) -> dict:
         for i in range(7)
     ]
 
+    freshness = live.get("freshness") or {
+        "source": "Unknown",
+        "data_type": "unavailable",
+        "observed_at": None,
+        "retrieved_at_utc": None,
+        "valid_time": None,
+        "is_live": False,
+        "is_stale": True,
+        "fallback_used": True,
+        "data_age_minutes": None,
+        "status": "unavailable",
+    }
+
     return {
         "id": meta["id"],
         "name": meta["name"],
         "lat": meta["lat"],
         "lon": meta["lon"],
         "role": meta.get("role", ""),
-        "source": "Open-Meteo live weather",
+        "source": freshness["source"],
+        "data_type": freshness["data_type"],
+        "observed_at": freshness["observed_at"],
+        "retrieved_at_utc": freshness["retrieved_at_utc"],
+        "valid_time": freshness["valid_time"],
+        "is_live": freshness["is_live"],
+        "is_stale": freshness["is_stale"],
+        "fallback_used": freshness["fallback_used"],
+        "data_age_minutes": freshness["data_age_minutes"],
+        "status": freshness["status"],
+        "freshness": freshness,
         "temperature_c": temp_c,
         "rainfall_mm": rain_mm,
         "humidity": humidity,
@@ -386,30 +423,69 @@ def _district_record(meta: dict, live: dict) -> dict:
     }
 
 
+def _batch_district_records() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Fetch all 33 districts using single-HTTP batch Open-Meteo call with aggregate freshness metadata."""
+    batch = live_weather_all_33(past_days=1, forecast_days=7, include_hourly=False)
+    results: list[dict[str, Any]] = []
+    live_n = 0
+    fallback_n = 0
+    stale_n = 0
+    sample_fresh: dict[str, Any] | None = None
+
+    for meta in DISTRICTS:
+        payload = batch.get(meta["id"])
+        if not payload:
+            fallback_n += 1
+            stale_n += 1
+            results.append({
+                "id": meta["id"],
+                "name": meta["name"],
+                "lat": meta["lat"],
+                "lon": meta["lon"],
+                "temperature_c": None,
+                "rainfall_mm": None,
+                "data_type": "unavailable",
+                "is_live": False,
+                "is_stale": True,
+                "fallback_used": True,
+                "status": "unavailable",
+                "error": "Weather observation unavailable",
+            })
+            continue
+        live = _extract_live_summary(payload)
+        rec = _district_record(meta, live)
+        results.append(rec)
+        if sample_fresh is None or rec.get("is_live"):
+            sample_fresh = rec.get("freshness")
+        if rec.get("is_live"):
+            live_n += 1
+        if rec.get("fallback_used"):
+            fallback_n += 1
+        if rec.get("is_stale"):
+            stale_n += 1
+
+    agg = dict(sample_fresh or {})
+    agg.update({
+        "live_districts": live_n,
+        "fallback_districts": fallback_n,
+        "stale_districts": stale_n,
+        "total_districts": len(DISTRICTS),
+        "is_live": live_n > 0 and fallback_n == 0,
+        "fallback_used": fallback_n > 0,
+        "is_stale": stale_n > 0,
+    })
+    return results, agg
+
+
 # ══════════════════════════════════════════════════════════════
 # ENDPOINT 1 – GET /api/districts
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/districts")
 def get_all_districts():
-    """All 33 Chhattisgarh districts with live climate state from Open-Meteo."""
-    from concurrent.futures import ThreadPoolExecutor
-    def _fetch_one(meta):
-        try:
-            live = _get_live_district(meta)
-            return _district_record(meta, live)
-        except Exception:
-            return {
-                "id": meta["id"], "name": meta["name"],
-                "lat": meta["lat"], "lon": meta["lon"],
-                "temperature_c": None, "rainfall_mm": None,
-                "error": "Live weather unavailable",
-            }
-
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        results = list(ex.map(_fetch_one, DISTRICTS))
-
-    return {"total": len(results), "districts": results}
+    """All 33 Chhattisgarh districts with batch Open-Meteo climate state & explicit freshness provenance."""
+    results, agg = _batch_district_records()
+    return {"total": len(results), "data_freshness": agg, "districts": results}
 
 
 # ══════════════════════════════════════════════════════════════
@@ -433,15 +509,7 @@ def get_district_forecast(
         raise HTTPException(502, f"Open-Meteo unavailable: {exc}")
 
     daily = payload.get("daily", {})
-    live = {
-        "temp_c": float((daily.get("temperature_2m_mean") or [0])[-1] or 0),
-        "rain_mm": float((daily.get("precipitation_sum") or [0])[-1] or 0),
-        "humidity": int((daily.get("relative_humidity_2m_mean") or [65])[-1] or 65),
-        "wind_kmh": float((daily.get("wind_speed_10m_mean") or [10])[-1] or 10),
-        "pressure": float((daily.get("surface_pressure_mean") or [1010])[-1] or 1010),
-        "cloud_cover": int((daily.get("cloud_cover_mean") or [40])[-1] or 40),
-        "daily": daily,
-    }
+    live = _extract_live_summary(payload)
     district_rec = _district_record(meta, live)
     seq_raw = _build_sequence(meta, daily)
 
@@ -499,6 +567,14 @@ def get_district_forecast(
     total_rain = round(float(np.sum(rains)), 1)
 
     return {
+        "source": f"ClimateLSTM v2 Forecast (initialized from {live['freshness']['source']})",
+        "data_type": "forecast",
+        "observed_at": live["freshness"]["observed_at"],
+        "retrieved_at_utc": live["freshness"]["retrieved_at_utc"],
+        "is_live": False,
+        "is_stale": live["freshness"]["is_stale"],
+        "fallback_used": live["freshness"]["fallback_used"],
+        "data_freshness": live["freshness"],
         "district": district_rec,
         "forecast": forecast_items,
         "summary": {
@@ -515,18 +591,9 @@ def get_district_forecast(
 
 @router.get("/alerts")
 def get_statewide_alerts():
-    """Statewide risk surveillance across all 33 districts (live weather)."""
-    from concurrent.futures import ThreadPoolExecutor
-
-    def _fetch_one(meta):
-        try:
-            live = _get_live_district(meta)
-            return _district_record(meta, live)
-        except Exception:
-            return None
-
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        all_districts = [d for d in ex.map(_fetch_one, DISTRICTS) if d is not None]
+    """Statewide risk surveillance across all 33 districts (single batch fetch)."""
+    all_raw, agg = _batch_district_records()
+    all_districts = [d for d in all_raw if d.get("temperature_c") is not None]
 
     with_alerts = [d for d in all_districts if d.get("has_alerts")]
     heatwave_count = sum(1 for d in all_districts if any(a["type"] == "heatwave" for a in d.get("alerts", [])))
@@ -535,6 +602,7 @@ def get_statewide_alerts():
 
     return {
         "total_districts": len(all_districts),
+        "data_freshness": agg,
         "districts_with_alerts": len(with_alerts),
         "heatwave_count": heatwave_count,
         "flood_count": flood_count,
@@ -566,7 +634,7 @@ class ScenarioRequest(BaseModel):
 _SIMULATION_BASELINES: dict[str, tuple[float, dict[str, Any], np.ndarray]] = {}
 
 def _get_simulation_baseline(meta: dict) -> tuple[dict[str, Any], np.ndarray]:
-    """Retrieve district live weather and 7-day sequence tensor with caching and instant fallback."""
+    """Retrieve district live weather and 7-day sequence tensor with caching and honest fallback."""
     now = time.time()
     did = meta["id"]
     if did in _SIMULATION_BASELINES:
@@ -580,37 +648,15 @@ def _get_simulation_baseline(meta: dict) -> tuple[dict[str, Any], np.ndarray]:
         payload = live_weather(meta["lat"], meta["lon"], past_days=7, forecast_days=1)
         daily = payload.get("daily", {})
         if daily and len(daily.get("time", [])) >= 7:
-            current = payload.get("current", {})
-            temp_c = float(current.get("temperature_2m") or daily.get("temperature_2m_mean", [30.0])[-1] or 30.0)
-            rain_mm = float(current.get("precipitation") or daily.get("precipitation_sum", [0.0])[-1] or 0.0)
-            humidity = int(current.get("relative_humidity_2m") or daily.get("relative_humidity_2m_mean", [65])[-1] or 65)
-            wind_kmh = float(current.get("wind_speed_10m") or daily.get("wind_speed_10m_mean", [10.0])[-1] or 10.0)
-            live = {
-                "temp_c": round(temp_c, 2),
-                "rain_mm": round(rain_mm, 2),
-                "humidity": humidity,
-                "wind_kmh": round(wind_kmh, 1),
-                "daily": daily,
-            }
+            live = _extract_live_summary(payload)
             seq_raw = _build_sequence(meta, daily)
     except Exception:
         pass
 
     if live is None or seq_raw is None:
-        # Instant dataset fallback using authentic historical observations
         fallback = _dataset_fallback(meta["lat"], meta["lon"], 7, 1)
-        cur = fallback.get("current", {})
-        daily = fallback.get("daily", {})
-        temp_c = float(cur.get("temperature_2m") or meta.get("baseTemp", 32.0))
-        rain_mm = float(cur.get("precipitation") or meta.get("baseRain", 3.0))
-        live = {
-            "temp_c": round(temp_c, 2),
-            "rain_mm": round(rain_mm, 2),
-            "humidity": int(cur.get("relative_humidity_2m") or 65),
-            "wind_kmh": round(float(cur.get("wind_speed_10m") or 10.0), 1),
-            "daily": daily,
-        }
-        seq_raw = _build_sequence(meta, daily)
+        live = _extract_live_summary(fallback)
+        seq_raw = _build_sequence(meta, fallback.get("daily", {}))
 
     _SIMULATION_BASELINES[did] = (now, live, seq_raw)
     return live, seq_raw
@@ -707,6 +753,12 @@ def simulate_scenario(req: ScenarioRequest):
     }
 
     return {
+        "source": f"Simulated ClimateLSTM v2 sensitivity over {dist_rec.get('source', 'baseline')}",
+        "data_type": "simulated",
+        "is_live": False,
+        "observed_at": dist_rec.get("observed_at"),
+        "retrieved_at_utc": dist_rec.get("retrieved_at_utc"),
+        "fallback_used": dist_rec.get("fallback_used", False),
         "district": dist_rec,
         "deltas": {"temp_delta_c": t_delta, "rain_delta_pct": r_delta_pct},
         "baseline": {
@@ -720,7 +772,7 @@ def simulate_scenario(req: ScenarioRequest):
         "interpretation": {
             "temperature_condition": temp_cond,
             "rainfall_condition": rain_cond,
-            "summary": f"Under a {t_delta:+.1f}°C temperature shift and {r_delta_pct:+.0f}% rainfall anomaly, {meta['name']} faces a Heat Index of {sim_hi}°C and Crop Stress of {crop_stress_score}/100.",
+            "summary": f"Simulated sensitivity output (not measured ground telemetry): under {t_delta:+.1f}°C and {r_delta_pct:+.0f}% rainfall change, {meta['name']} projects Heat Index {sim_hi}°C and Crop Stress {crop_stress_score}/100.",
         },
         "comparison": comparison_data,
         "comparison_data": comparison_data,
@@ -943,7 +995,11 @@ def predict_compat():
     return {
         "rainfall_mm": round(max(0.0, pred["precipitation_sum"]), 2),
         "temperature_c": round(pred["temperature_2m_mean"], 2),
-        "source": "ClimateTwin AI v2 LSTM + Open-Meteo live conditions",
+        "source": f"ClimateTwin AI v2 LSTM ({payload.get('source', 'Open-Meteo')})",
+        "data_type": "forecast",
+        "observed_at": payload.get("observed_at"),
+        "retrieved_at_utc": payload.get("retrieved_at_utc"),
+        "fallback_used": bool(payload.get("fallback_used", False)),
         "district": "raipur",
     }
 

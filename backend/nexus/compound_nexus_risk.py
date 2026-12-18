@@ -141,7 +141,16 @@ def compute_compound_nexus_risk() -> dict[str, Any]:
 
     return {
         "module": "probabilistic_compound_nexus_risk",
+        "data_type": "historical_statistical_model",
+        "is_live": False,
         "methodology": "Noisy-OR Multi-Sector Coupling weighted by Empirical Joint Heat-Drought Tail Dependence (LM = P(H∩D)/(P(H)*P(D)))",
+        "data_freshness": {
+            "data_type": "historical_statistical_model",
+            "source": "Fused 2016-2026 Climate Tail Dependence + Verified Industrial/Agricultural/Water Inventories",
+            "observed_date": "2026-09-13 (Historical Baseline)",
+            "is_live": False,
+            "note": "Historical statistical tail-dependence baseline; live district weather screening is attached separately when available.",
+        },
         "hydrological_guardrail": "Heavy-rainfall exposure uses IMD >=64.5 mm/day pluvial threshold from satellite/reanalysis rainfall; it is NOT a calibrated riverine hydrodynamic flood forecast.",
         "districts": sorted(district_rows, key=lambda x: x["compound_nexus_index"], reverse=True),
         "facility_exposures": sorted(facility_exposures, key=lambda x: x["compound_nexus_index"], reverse=True),

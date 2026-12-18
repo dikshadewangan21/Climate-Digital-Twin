@@ -355,6 +355,16 @@ def compute_shared_water_stress() -> dict[str, Any]:
 
     return {
         "module": "industrial_agricultural_shared_water_stress",
+        "data_type": "periodic_reference_and_model_proxy",
+        "is_live": False,
+        "data_freshness": {
+            "data_type": "periodic_reference_and_model_proxy",
+            "source": "CGWRD 5 Basins + CWC Reservoir FRL Reference + CGWB (March 2024) + Regime Demand-to-Supply Model",
+            "publication_date": "2024-03 (CGWB Dynamic Groundwater Resources)",
+            "observed_date": "2024-03 (CGWB) / 2026-09-13 (Climate Archive)",
+            "is_live": False,
+            "telemetry_limitation": "Represents documented 2024 official hydrologic benchmarks and modeled scenario stress ratios — NOT live 2026 reservoir/piezometer telemetry.",
+        },
         "methodological_distinction": {
             "verified_official_quantities": "CGWRD 5 river basins, CWC reservoir FRL live storage (Hasdeo Bango, Gangrel, Tandula), CGWB March 2024 groundwater extraction (47.32%), and CGWRD Mahanadi industrial allocation (1.13 BCM).",
             "estimated_pressure_proxies": "District Demand-to-Supply (D/S) Pressure Ratios across the 6 regimes are normalized composite stress indicators combining verified MW/MTPA capacity weights, crop-calendar PET/soil stress, and climate rainfall/soil water availability; they do not represent metered plant water bills or statutory canal rosters.",

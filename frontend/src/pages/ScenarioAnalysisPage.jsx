@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { runScenarioSimulation, runAdvancedScenario } from '../services/api';
+import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import {
   Sliders,
   Thermometer,
@@ -111,6 +112,17 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+      <FreshnessMetadataBar
+        freshness={advData?.data_freshness || simulationData || {
+          source: 'Counterfactual ST-GNN+LSTM & ClimateLSTM Sensitivity Model',
+          data_type: 'simulated',
+          observed_at: '2026-09-13 (Baseline)',
+          is_live: false,
+        }}
+        status="SIMULATED"
+        limitation="What-If perturbation outputs represent hypothetical model sensitivity responses, not guaranteed physical projections."
+        compact
+      />
       {/* Header */}
       <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">

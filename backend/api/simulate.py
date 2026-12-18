@@ -30,7 +30,19 @@ def simulate_climate(data: SimulationRequest):
     elif temp < 35: temp_condition = "Hot"
     else: temp_condition = "Very hot"
     return {
-        "source": "Live baseline + user-defined scenario",
+        "source": f"Simulated delta over {weather.get('source', 'baseline')}",
+        "data_type": "simulated",
+        "baseline_freshness": {
+            "source": weather.get("source"),
+            "data_type": weather.get("data_type"),
+            "observed_at": weather.get("observed_at"),
+            "retrieved_at_utc": weather.get("retrieved_at_utc"),
+            "is_live": weather.get("is_live", False),
+            "is_stale": weather.get("is_stale", True),
+            "fallback_used": weather.get("fallback_used", False),
+            "status": weather.get("status"),
+        },
+        "is_live": False,
         "location": district,
         "baseline": {"rainfall_mm": round(baseline_rain,2), "temperature_c": round(baseline_temp,2)},
         "scenario": {"rainfall_change_mm": data.rainfall_change_mm, "temperature_change_c": data.temperature_change_c},

@@ -21,8 +21,23 @@ def climate_history(
         rows = daily_rows(payload, district)
     except Exception as exc:
         raise HTTPException(502, f"Historical weather provider unavailable: {exc}")
-    return {"source": "Open-Meteo ERA5-Land historical reanalysis", "location": district,
-            "start_date": start.isoformat(), "end_date": end.isoformat(), "rows": rows}
+    return {
+        "source": payload.get("source", "Open-Meteo Archive API (ECMWF ERA5 Historical Reanalysis)"),
+        "data_type": payload.get("data_type", "historical_reanalysis"),
+        "reanalysis_model": payload.get("reanalysis_model", "era5"),
+        "observed_at": payload.get("observed_at", end.isoformat()),
+        "retrieved_at_utc": payload.get("retrieved_at_utc"),
+        "valid_time": payload.get("valid_time"),
+        "is_live": False,
+        "is_stale": payload.get("is_stale", False),
+        "fallback_used": payload.get("fallback_used", False),
+        "data_age_minutes": payload.get("data_age_minutes"),
+        "status": payload.get("status", "ok"),
+        "location": district,
+        "start_date": start.isoformat(),
+        "end_date": end.isoformat(),
+        "rows": rows,
+    }
 
 @router.get("/summary/{district_id}")
 def climate_summary(district_id: str, years: int = Query(5, ge=1, le=20)):
@@ -42,5 +57,18 @@ def climate_summary(district_id: str, years: int = Query(5, ge=1, le=20)):
                            "surface_pressure_mean","cloud_cover_mean","et0_fao_evapotranspiration"] if c in df]
     summary = {c: round(float(df[c].mean()), 2) for c in numeric}
     summary["annual_rainfall_average_mm"] = round(float(df.groupby(pd.to_datetime(df["date"]).dt.year)["precipitation_sum"].sum().mean()), 2)
-    return {"source": "Open-Meteo ERA5-Land historical reanalysis", "location": district,
-            "years": years, "summary": summary}
+    return {
+        "source": payload.get("source", "Open-Meteo Archive API (ECMWF ERA5 Historical Reanalysis)"),
+        "data_type": payload.get("data_type", "historical_reanalysis"),
+        "reanalysis_model": payload.get("reanalysis_model", "era5"),
+        "observed_at": payload.get("observed_at", end.isoformat()),
+        "retrieved_at_utc": payload.get("retrieved_at_utc"),
+        "valid_time": payload.get("valid_time"),
+        "is_live": False,
+        "is_stale": payload.get("is_stale", False),
+        "fallback_used": payload.get("fallback_used", False),
+        "status": payload.get("status", "ok"),
+        "location": district,
+        "years": years,
+        "summary": summary,
+    }

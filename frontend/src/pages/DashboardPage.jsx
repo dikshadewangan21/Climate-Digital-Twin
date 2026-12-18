@@ -3,6 +3,7 @@ import { Card } from '../components/Common/Card';
 import { ClimateMap } from '../components/DigitalTwin/ClimateMap';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
+import { DataFreshnessBadge, FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
 import { 
   getDistrictForecast, 
   getNextDayAIPrediction, 
@@ -209,7 +210,7 @@ export const DashboardPage = ({
             <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
               <span>{currentDateFormatted}</span>
               <span>•</span>
-              <span className="text-emerald-400 font-mono">Open-Meteo & ERA5 Live</span>
+              <DataFreshnessBadge freshness={weatherDetail || liveDistrictData || activeDistrict} />
             </p>
           </div>
 
@@ -237,9 +238,11 @@ export const DashboardPage = ({
         {/* Live Status Indicators */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs">
-            <span className={`w-2 h-2 rounded-full ${backendStatus ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'}`} />
+            <span className={`w-2 h-2 rounded-full ${(weatherDetail || liveDistrictData)?.fallback_used ? 'bg-amber-400' : (weatherDetail?.is_live ? 'bg-emerald-400 animate-pulse' : (backendStatus ? 'bg-cyan-400' : 'bg-rose-500'))}`} />
             <span className="text-slate-400">Weather Feed:</span>
-            <span className="font-semibold text-slate-200">{backendStatus ? 'Live' : 'Offline'}</span>
+            <span className="font-semibold text-slate-200">
+              {!backendStatus ? 'Offline' : (weatherDetail || liveDistrictData)?.fallback_used ? 'Fallback' : (weatherDetail?.is_live ? 'Live' : 'Cached')}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs">
@@ -255,6 +258,12 @@ export const DashboardPage = ({
           </div>
         </div>
       </div>
+
+      <FreshnessMetadataBar
+        freshness={weatherDetail || liveDistrictData || activeDistrict}
+        updateFrequency="Every 30 min (Autonomous Sync)"
+        compact
+      />
 
       {/* Main KPI Area: 4 High-Priority Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

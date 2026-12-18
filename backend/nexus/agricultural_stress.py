@@ -293,8 +293,18 @@ def compute_agricultural_stress_assessment() -> dict[str, Any]:
 
     return {
         "module": "agricultural_climate_stress",
+        "data_type": "periodic_satellite_and_historical",
+        "is_live": False,
         "crop_focus": "Kharif Paddy (Rice) — Chhattisgarh State Total ~3.7–3.8 Million Hectares",
         "yield_forecasting_enabled": False,
+        "data_freshness": {
+            "data_type": "periodic_satellite_and_historical",
+            "source": "NASA MODIS MOD13Q1 (2025) + ERA5-Land Soil Moisture / SPI + DES CG Reference Benchmarks",
+            "publication_date": "2025 (MODIS 16-day composite archive)",
+            "observed_date": "2026-09-13 (climate window)",
+            "is_live": False,
+            "missing_data_flag": "Yield forecasting disabled: uniform 33-district post-2022 DES APY ground-truth yield labels unavailable.",
+        },
         "incomplete_data_disclosure": {
             "des_apy_status": "Published state totals (3.7-3.8 M ha) and reference benchmarks for 6 core districts integrated; complete uniform 33-district post-2022 bifurcation annual DES APY series requires interactive portal authentication/query at data.desagri.gov.in.",
             "synthetic_yield_guardrail": "Zero synthetic crop-yield records generated; crop-yield forecasting is intentionally disabled without ground-truth annual district yield labels.",
