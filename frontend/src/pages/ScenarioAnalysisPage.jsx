@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { runScenarioSimulation, runAdvancedScenario } from '../services/api';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
+import { DigitalTwinSandbox } from '../components/Simulation/DigitalTwinSandbox';
 import {
   Sliders,
   Thermometer,
@@ -342,6 +343,8 @@ export const ScenarioAnalysisPage = ({ districts = [], activeDistrict, setActive
           </div>
         </div>
       )}
+
+      <DigitalTwinSandbox activeDistrict={currentDistrict} />
     </div>
   );
 };

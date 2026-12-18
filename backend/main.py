@@ -14,6 +14,7 @@ from api.forecast import router as forecast_v2_router
 from api.nexus import router as nexus_router
 from api.twin3d import router as twin3d_router
 from api.provenance import router as provenance_router
+from api.mitigation import router as mitigation_router
 from db.session import init_db_schema
 from services.sync_scheduler import start_background_scheduler, stop_background_scheduler
 
@@ -74,6 +75,7 @@ app.include_router(research_router)
 app.include_router(nexus_router)
 app.include_router(twin3d_router)
 app.include_router(provenance_router)
+app.include_router(mitigation_router)
 
 
 @app.get("/")

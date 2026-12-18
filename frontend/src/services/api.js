@@ -594,6 +594,24 @@ export const getProvenanceQualitySummary = async () => {
   }
 };
 
+export const getMitigationHubs = async () => {
+  try {
+    const response = await apiClient.get('/api/simulate/mitigation/hubs', { timeout: 15000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Industrial hubs unavailable' };
+  }
+};
+
+export const simulateMitigation = async (payload) => {
+  try {
+    const response = await apiClient.post('/api/simulate/mitigation', payload, { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Mitigation simulation failed' };
+  }
+};
+
 export default {
   getHealth,
   getPredict,
@@ -630,6 +648,8 @@ export default {
   getVerificationHistory,
   getVerificationRainfallRegimes,
   getProvenanceQualitySummary,
+  getMitigationHubs,
+  simulateMitigation,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,
