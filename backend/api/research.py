@@ -384,9 +384,11 @@ def research_probabilistic_forecast(
         pt_wind = max(0.0, float(point_override[h_i, idx_wind]) if point_override is not None else float(q_dist[h_i, idx_wind, 1]))
         pt_sm = float(np.clip(point_override[h_i, idx_sm] if point_override is not None else sm_q[1], 0.02, 0.70))
 
+        from services.rain_reliability import EXCEEDANCE_METHODOLOGY, compute_rain_exceedance_probs
         hw_prob = heatwave_probability_from_quantiles(
             float(tmax_q[0]), float(tmax_q[1]), float(tmax_q[2]), threshold_c=hw_thresh
         )
+        rain_exceed = compute_rain_exceedance_probs(float(rain_q[0]), float(pt_rain), float(rain_q[2]))
 
         horizons_out.append({
             "horizon_days": h_d,
@@ -407,6 +409,7 @@ def research_probabilistic_forecast(
                 "p50": round(pt_rain, 2),
                 "p90": round(float(rain_q[2]), 2),
             },
+            "rainfall_exceedance_probs": rain_exceed,
             "humidity_pct": round(pt_rh, 1),
             "wind_speed_kmh": round(pt_wind, 1),
             "soil_moisture_m3m3": {
@@ -439,6 +442,7 @@ def research_probabilistic_forecast(
         "district": meta,
         "model_selected": model,
         "uncertainty_method": "Conformalized Quantile Regression (80% P10-P90 interval)",
+        "exceedance_methodology": EXCEEDANCE_METHODOLOGY,
         "data_source": src,
         "data_type": "forecast",
         "observed_at": dfresh.get("observed_at") or win.get("hist_tail_date"),
@@ -545,6 +549,24 @@ def forecast_verification_history(
 ):
     """Return individual verified predicted-vs-observed daily forecast records."""
     return get_verification_history(limit=limit, district_id=district_id)
+
+
+@router.get("/api/verification/rainfall-regimes")
+def verification_rainfall_regimes():
+    """
+    Return light (<2.5 mm) vs moderate (2.5-15 mm) vs heavy (>=15 mm) rainfall verification metrics,
+    threshold exceedance Brier scores (>15/35/64.5 mm), and leakage-free CQR regime analysis.
+    """
+    from services.rain_reliability import EXCEEDANCE_METHODOLOGY, load_rainfall_regime_benchmark
+    live_summary = get_verification_summary()
+    return {
+        "live_verification_status": live_summary["status"],
+        "live_verified_count": live_summary["total_verified"],
+        "live_pending_count": live_summary["pending_verification"],
+        "live_by_rain_regime": live_summary.get("by_rain_regime", []),
+        "exceedance_methodology": EXCEEDANCE_METHODOLOGY,
+        "locked_test_regime_benchmark": load_rainfall_regime_benchmark(),
+    }
 
 
 @router.get("/api/digital-twin/assimilation-eval")

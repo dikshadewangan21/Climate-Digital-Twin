@@ -170,3 +170,7 @@ class ForecastVerification(Base):
     climatology_tmax_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
     climatology_rain_abs_err: Mapped[float | None] = mapped_column(Float, nullable=True)
     tmax_pinball_mean: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rain_regime: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    rain_brier_15mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rain_brier_35mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rain_brier_64_5mm: Mapped[float | None] = mapped_column(Float, nullable=True)

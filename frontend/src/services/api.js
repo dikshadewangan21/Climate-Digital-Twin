@@ -567,6 +567,15 @@ export const getDbHealth = async () => {
   }
 };
 
+export const getVerificationRainfallRegimes = async () => {
+  try {
+    const response = await apiClient.get('/api/verification/rainfall-regimes', { timeout: 20000 });
+    return { success: true, data: response.data };
+  } catch (error) {
+    return { success: false, error: error.message || 'Rainfall regime reliability unavailable' };
+  }
+};
+
 export const triggerDbBackup = async (keepLast = 5) => {
   try {
     const response = await apiClient.post('/api/admin/db-backup', null, { params: { keep_last: keepLast }, timeout: 20000 });
@@ -610,6 +619,7 @@ export default {
   getProviderHealth,
   getVerificationSummary,
   getVerificationHistory,
+  getVerificationRainfallRegimes,
   getTwin3DGeoJson,
   getTwin3DState,
   getTwin3DDistrictDetail,

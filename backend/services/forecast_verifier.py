@@ -276,7 +276,15 @@ def verify_due_forecasts(
             tmax_p50 = float(tmax_iv.get("p50", pred_tmax))
             tmax_p90 = float(tmax_iv.get("p90", pred_tmax))
             rain_p10 = float(rain_iv.get("p10", pred_rain))
+            rain_p50 = float(rain_iv.get("p50", pred_rain))
             rain_p90 = float(rain_iv.get("p90", pred_rain))
+
+            from services.rain_reliability import classify_rain_regime, compute_rain_exceedance_probs
+            r_probs = compute_rain_exceedance_probs(rain_p10, rain_p50, rain_p90)
+            brier_15 = (float(r_probs["gt_15mm"]) - (1.0 if obs_rain > 15.0 else 0.0)) ** 2
+            brier_35 = (float(r_probs["gt_35mm"]) - (1.0 if obs_rain > 35.0 else 0.0)) ** 2
+            brier_64 = (float(r_probs["gt_64_5mm"]) - (1.0 if obs_rain > 64.5 else 0.0)) ** 2
+            rain_regime_lbl = classify_rain_regime(obs_rain)
 
             pinball_mean = (
                 _pinball(obs_tmax, tmax_p10, 0.10)
@@ -329,6 +337,10 @@ def verify_due_forecasts(
                     climatology_tmax_abs_err=round(clim_tmax_err, 4) if clim_tmax_err is not None else None,
                     climatology_rain_abs_err=round(clim_rain_err, 4) if clim_rain_err is not None else None,
                     tmax_pinball_mean=round(pinball_mean, 4),
+                    rain_regime=rain_regime_lbl,
+                    rain_brier_15mm=round(brier_15, 5),
+                    rain_brier_35mm=round(brier_35, 5),
+                    rain_brier_64_5mm=round(brier_64, 5),
                 )
             )
             verified_now += 1
@@ -361,6 +373,9 @@ def _aggregate_group(rows: list[ForecastVerification]) -> dict[str, Any]:
     clim_tmax_vals = [r.climatology_tmax_abs_err for r in rows if r.climatology_tmax_abs_err is not None]
     clim_rain_vals = [r.climatology_rain_abs_err for r in rows if r.climatology_rain_abs_err is not None]
     pinball_vals = [r.tmax_pinball_mean for r in rows if r.tmax_pinball_mean is not None]
+    b15_vals = [r.rain_brier_15mm for r in rows if r.rain_brier_15mm is not None]
+    b35_vals = [r.rain_brier_35mm for r in rows if r.rain_brier_35mm is not None]
+    b64_vals = [r.rain_brier_64_5mm for r in rows if r.rain_brier_64_5mm is not None]
 
     pers_tmax_mae = (sum(pers_tmax_vals) / len(pers_tmax_vals)) if pers_tmax_vals else None
     clim_tmax_mae = (sum(clim_tmax_vals) / len(clim_tmax_vals)) if clim_tmax_vals else None
@@ -381,6 +396,9 @@ def _aggregate_group(rows: list[ForecastVerification]) -> dict[str, Any]:
         "rain_p10_p90_coverage_pct": round(rain_picp, 2),
         "tmax_mean_interval_width_c": round(tmax_mpiw, 3),
         "tmax_pinball_mean": round(sum(pinball_vals) / len(pinball_vals), 4) if pinball_vals else None,
+        "rain_brier_15mm": round(sum(b15_vals) / len(b15_vals), 5) if b15_vals else None,
+        "rain_brier_35mm": round(sum(b35_vals) / len(b35_vals), 5) if b35_vals else None,
+        "rain_brier_64_5mm": round(sum(b64_vals) / len(b64_vals), 5) if b64_vals else None,
         "persistence_tmax_mae_c": round(pers_tmax_mae, 3) if pers_tmax_mae is not None else None,
         "persistence_rain_mae_mm": round(sum(pers_rain_vals) / len(pers_rain_vals), 3) if pers_rain_vals else None,
         "climatology_tmax_mae_c": round(clim_tmax_mae, 3) if clim_tmax_mae is not None else None,
@@ -418,12 +436,15 @@ def get_verification_summary() -> dict[str, Any]:
     by_horizon: dict[int, list[ForecastVerification]] = {}
     by_district: dict[str, list[ForecastVerification]] = {}
     by_season: dict[str, list[ForecastVerification]] = {}
+    by_rain_regime: dict[str, list[ForecastVerification]] = {}
     extreme_rows: list[ForecastVerification] = []
 
     for v in verifs:
         by_horizon.setdefault(v.horizon_days, []).append(v)
         by_district.setdefault(v.district_id, []).append(v)
         by_season.setdefault(v.season, []).append(v)
+        reg = v.rain_regime or "light"
+        by_rain_regime.setdefault(reg, []).append(v)
         if v.is_extreme_heat or v.is_heavy_rain:
             extreme_rows.append(v)
 
@@ -445,6 +466,11 @@ def get_verification_summary() -> dict[str, Any]:
         "by_season": [
             {"season": s, **_aggregate_group(by_season[s])}
             for s in sorted(by_season.keys())
+        ],
+        "by_rain_regime": [
+            {"rain_regime": reg, **_aggregate_group(by_rain_regime[reg])}
+            for reg in ("light", "moderate", "heavy")
+            if reg in by_rain_regime
         ],
         "by_district": [
             {

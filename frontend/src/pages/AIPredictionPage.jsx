@@ -2,12 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { LoadingState } from '../components/Common/LoadingState';
 import { ErrorState } from '../components/Common/ErrorState';
 import { FreshnessMetadataBar } from '../components/Common/DataFreshnessBadge';
+import { ForecastConfidencePanel } from '../components/Forecast/ForecastConfidencePanel';
 import {
   getNextDayAIPrediction,
   getModelMetrics,
   getDistrictForecast,
   getProbabilisticForecast,
   getDistrictExplainability,
+  getVerificationRainfallRegimes,
 } from '../services/api';
 import {
   BrainCircuit,
@@ -50,6 +52,7 @@ export const AIPredictionPage = ({
   const [forecastData, setForecastData] = useState(null);
   const [probForecast, setProbForecast] = useState(null);
   const [localXai, setLocalXai] = useState(null);
+  const [rainRegimes, setRainRegimes] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -59,12 +62,13 @@ export const AIPredictionPage = ({
     setError(null);
 
     try {
-      const [aiRes, metricsRes, fRes, pRes, xaiRes] = await Promise.all([
+      const [aiRes, metricsRes, fRes, pRes, xaiRes, rrRes] = await Promise.all([
         getNextDayAIPrediction(currentDistrict.id),
         getModelMetrics(),
         getDistrictForecast(currentDistrict.id, 7),
         getProbabilisticForecast(currentDistrict.id, selectedModel),
         getDistrictExplainability(currentDistrict.id, 'temperature_2m_max', 1),
+        getVerificationRainfallRegimes(),
       ]);
 
       if (aiRes.success && aiRes.data) {
@@ -77,6 +81,7 @@ export const AIPredictionPage = ({
       if (fRes.success && fRes.data) setForecastData(fRes.data);
       if (pRes.success && pRes.data) setProbForecast(pRes.data);
       if (xaiRes.success && xaiRes.data) setLocalXai(xaiRes.data);
+      if (rrRes.success && rrRes.data) setRainRegimes(rrRes.data);
     } catch (err) {
       console.error('AI Page error:', err);
       setError('Failed to compute neural network inference.');
@@ -308,6 +313,8 @@ export const AIPredictionPage = ({
               </div>
             </div>
           </div>
+
+          <ForecastConfidencePanel probForecast={probForecast} rainRegimesData={rainRegimes} />
 
           {/* Preserved Legacy 24h & 7-Day ClimateLSTM Details */}
           <div className="space-y-3">
